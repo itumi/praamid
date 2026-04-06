@@ -401,6 +401,22 @@
 
   // ── launchConfetti ─────────────────────────────────────────────────────────
 
+  function openKofiTip() {
+    const modal = document.createElement('div');
+    modal.style.cssText = 'position:fixed;inset:0;z-index:200000;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center';
+    modal.innerHTML = `
+      <div style="width:100%;max-width:460px;height:82vh;background:#fff;border-radius:16px 16px 0 0;overflow:hidden;display:flex;flex-direction:column">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #eee;flex-shrink:0">
+          <span style="font-size:13px;font-weight:600;color:#333">☕ Ko-fi</span>
+          <button id="pm-kofi-close" style="background:none;border:none;font-size:22px;line-height:1;cursor:pointer;color:#888;padding:2px 6px">×</button>
+        </div>
+        <iframe src="https://ko-fi.com/jakrah/?hidefeed=true&widget=1&embed=true" style="flex:1;border:none;width:100%" allow="payment *"></iframe>
+      </div>`;
+    document.body.appendChild(modal);
+    modal.querySelector('#pm-kofi-close').addEventListener('click', () => modal.remove());
+    modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+  }
+
   function launchConfetti() {
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:2147483647;pointer-events:none';
@@ -664,9 +680,6 @@
         </div>
 
         <div id="pm-status" style="display:none;text-align:center;padding-top:6px">
-          <div style="display:flex;justify-content:flex-end;margin-bottom:4px">
-            <button id="pm-minimize" style="background:none;border:1px solid #2a5298;color:#7fb3ff;border-radius:6px;padding:3px 10px;cursor:pointer;font-size:11px;font-family:inherit;opacity:.7">▼ ${lang === 'et' ? 'Minimeeri' : 'Minimise'}</button>
-          </div>
           <div style="margin-bottom:0">
             <span style="font-size:36px;display:inline-block;animation:pm-bob 3s ease-in-out infinite">&#x1F6A2;</span>
           </div>
@@ -691,20 +704,6 @@
     document.body.appendChild(w);
     document.getElementById('pm-cover')?.remove();
     document.getElementById('pm-flash-cover')?.remove();
-
-    // Minibar — shown when panel is minimised during a run
-    document.getElementById('pm-minibar')?.remove();
-    const minibar = document.createElement('div');
-    minibar.id = 'pm-minibar';
-    minibar.style.cssText = 'display:none;position:fixed;bottom:0;left:0;right:0;z-index:100000;background:#0a1f45;border-top:1px solid #2a5298;padding:10px 14px;box-shadow:0 -2px 16px rgba(0,0,0,.5);box-sizing:border-box;font-family:system-ui,sans-serif';
-    minibar.innerHTML = `
-      <div style="max-width:460px;margin:0 auto;display:flex;align-items:center;gap:8px">
-        <span style="flex:1;font-size:11px;color:#7fb3ff;opacity:.8" id="pm-mini-info"></span>
-        <button id="pm-mini-reset" style="background:#1a3a6b;border:1px solid #2a5298;color:#fff;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:12px;font-family:inherit;white-space:nowrap">${lang === 'et' ? '↺ Lähtesta' : '↺ Reset'}</button>
-        <a href="https://ko-fi.com/jakrah" target="_blank" rel="noopener" style="background:#ff5e5b;border:none;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:12px;font-family:inherit;color:#fff;text-decoration:none;white-space:nowrap">☕ Tip</a>
-        <button id="pm-mini-expand" style="background:#1a3a6b;border:1px solid #2a5298;color:#7fb3ff;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:13px;font-family:inherit">▲</button>
-      </div>`;
-    document.body.appendChild(minibar);
 
     // Lock body scroll while overlay is covering the page (important for iOS)
     document.documentElement.style.overflow = 'hidden';
@@ -869,36 +868,10 @@
 
       document.getElementById('pm-cfg').style.display = 'none';
       document.getElementById('pm-status').style.display = '';
-      const infoText = `${dir} \u00b7 ${date} \u00b7 ${timeFrom}\u2013${timeTo} \u00b7 ${ticketOpts()[ticket]}`;
-      document.getElementById('pm-info').textContent = infoText;
-      document.getElementById('pm-mini-info').textContent = infoText;
+      document.getElementById('pm-info').textContent =
+        `${dir} \u00b7 ${date} \u00b7 ${timeFrom}\u2013${timeTo} \u00b7 ${ticketOpts()[ticket]}`;
 
       startLoop(dir, date, timeFrom, timeTo, ticket, bookCfg, interval);
-    });
-
-    // ── Minimise / expand ────────────────────────────────────────────────────
-    function minimisePanel() {
-      document.getElementById('pm-widget').style.display = 'none';
-      document.getElementById('pm-minibar').style.display = '';
-      document.documentElement.style.overflow = '';
-      document.body.style.overflow = '';
-      document.body.style.position = '';
-      document.body.style.width = '';
-    }
-    function expandPanel() {
-      document.getElementById('pm-minibar').style.display = 'none';
-      document.getElementById('pm-widget').style.display = '';
-      document.documentElement.style.overflow = 'hidden';
-      document.body.style.overflow = 'hidden';
-      document.body.style.position = 'fixed';
-      document.body.style.width = '100%';
-    }
-
-    document.getElementById('pm-minimize').addEventListener('click', minimisePanel);
-    document.getElementById('pm-mini-expand').addEventListener('click', expandPanel);
-    document.getElementById('pm-mini-reset').addEventListener('click', () => {
-      expandPanel();
-      document.getElementById('pm-stop').click();
     });
   }
 
@@ -1029,12 +1002,18 @@
           document.body.style.overflow = '';
           document.documentElement.style.overflow = '';
           document.body.style.width = '';
-          w.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99999;background:#0d2a50;color:#fff;font:13px/1.5 system-ui,sans-serif;border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,.6);width:260px;overflow:hidden;';
+          w.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99999;background:#0d2a50;color:#fff;font:13px/1.5 system-ui,sans-serif;border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,.6);width:300px;overflow:hidden;';
           w.innerHTML = `<div style="padding:18px 16px;text-align:center">
             <div style="font-size:38px;margin-bottom:8px">&#x1F389;</div>
             <div style="font-size:15px;font-weight:700;color:#2ecc71;margin-bottom:8px">${tl('success_title')}</div>
-            <div style="font-size:11px;opacity:.6;line-height:1.9">${dir} &middot; ${date}<br>${result.time} &middot; ${ticketOpts()[ticket]}</div>
+            <div style="font-size:11px;opacity:.6;line-height:1.9;margin-bottom:14px">${dir} &middot; ${date}<br>${result.time} &middot; ${ticketOpts()[ticket]}</div>
+            <div style="display:flex;gap:8px">
+              <button id="pm-restart" style="flex:1;padding:9px;background:#1a3a6b;border:1px solid #2a5298;color:#fff;border-radius:7px;cursor:pointer;font-size:12px;font-family:inherit">${lang === 'et' ? '↺ Otsi uuesti' : '↺ Search again'}</button>
+              <button id="pm-tip" style="flex:1;padding:9px;background:#ff5e5b;border:none;border-radius:7px;color:#fff;cursor:pointer;font-size:12px;font-family:inherit">☕ Tip</button>
+            </div>
           </div>`;
+          w.querySelector('#pm-restart').addEventListener('click', () => { w.remove(); buildUI(); });
+          w.querySelector('#pm-tip').addEventListener('click', openKofiTip);
         }, 800);
       } else if (jatka) {
         consecutiveValiMiss = 0;
@@ -1060,12 +1039,18 @@
           document.body.style.overflow = '';
           document.documentElement.style.overflow = '';
           document.body.style.width = '';
-          w.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99999;background:#0d2a50;color:#fff;font:13px/1.5 system-ui,sans-serif;border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,.6);width:260px;overflow:hidden;';
+          w.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99999;background:#0d2a50;color:#fff;font:13px/1.5 system-ui,sans-serif;border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,.6);width:300px;overflow:hidden;';
           w.innerHTML = `<div style="padding:18px 16px;text-align:center">
             <div style="font-size:38px;margin-bottom:8px">&#x1F389;</div>
             <div style="font-size:15px;font-weight:700;color:#2ecc71;margin-bottom:8px">${tl('success_title')}</div>
-            <div style="font-size:11px;opacity:.6;line-height:1.9">${dir} &middot; ${date}<br>${result.time} &middot; ${ticketOpts()[ticket]}</div>
+            <div style="font-size:11px;opacity:.6;line-height:1.9;margin-bottom:14px">${dir} &middot; ${date}<br>${result.time} &middot; ${ticketOpts()[ticket]}</div>
+            <div style="display:flex;gap:8px">
+              <button id="pm-restart" style="flex:1;padding:9px;background:#1a3a6b;border:1px solid #2a5298;color:#fff;border-radius:7px;cursor:pointer;font-size:12px;font-family:inherit">${lang === 'et' ? '↺ Otsi uuesti' : '↺ Search again'}</button>
+              <button id="pm-tip" style="flex:1;padding:9px;background:#ff5e5b;border:none;border-radius:7px;color:#fff;cursor:pointer;font-size:12px;font-family:inherit">☕ Tip</button>
+            </div>
           </div>`;
+          w.querySelector('#pm-restart').addEventListener('click', () => { w.remove(); buildUI(); });
+          w.querySelector('#pm-tip').addEventListener('click', openKofiTip);
         }, 800);
         } else {
           log(tl('log_book_failed'), '#f39c12');
@@ -1113,7 +1098,6 @@
       document.removeEventListener('visibilitychange', onVisible);
       document.getElementById('pm-cfg').style.display = '';
       document.getElementById('pm-status').style.display = 'none';
-      document.getElementById('pm-minibar').style.display = 'none';
       log('');
     };
   }
