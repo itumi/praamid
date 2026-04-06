@@ -402,19 +402,7 @@
   // ── launchConfetti ─────────────────────────────────────────────────────────
 
   function openKofiTip() {
-    const modal = document.createElement('div');
-    modal.style.cssText = 'position:fixed;inset:0;z-index:200000;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center';
-    modal.innerHTML = `
-      <div style="width:100%;max-width:460px;height:82vh;background:#fff;border-radius:16px 16px 0 0;overflow:hidden;display:flex;flex-direction:column">
-        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #eee;flex-shrink:0">
-          <span style="font-size:13px;font-weight:600;color:#333">☕ Ko-fi</span>
-          <button id="pm-kofi-close" style="background:none;border:none;font-size:22px;line-height:1;cursor:pointer;color:#888;padding:2px 6px">×</button>
-        </div>
-        <iframe src="https://ko-fi.com/jakrah/?hidefeed=true&widget=1&embed=true&preview=true" style="flex:1;border:none;width:100%" allow="payment *"></iframe>
-      </div>`;
-    document.body.appendChild(modal);
-    modal.querySelector('#pm-kofi-close').addEventListener('click', () => modal.remove());
-    modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+    window.open('https://ko-fi.com/jakrah', '_blank', 'noopener');
   }
 
   function launchConfetti() {
