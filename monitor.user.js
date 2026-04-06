@@ -402,7 +402,7 @@
   // ── launchConfetti ─────────────────────────────────────────────────────────
 
   function openKofiTip() {
-    window.open('https://ko-fi.com/jakrah', '_blank', 'noopener');
+    window.open('https://buy.stripe.com/dRm7sN1rY4OudlUg6v3Ru00', '_blank', 'noopener');
   }
 
   function launchConfetti() {
