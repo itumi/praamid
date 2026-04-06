@@ -560,14 +560,15 @@
       </style>
       <div style="max-width:460px;margin:0 auto;padding:16px 16px 40px;min-height:100vh;box-sizing:border-box">
 
-        <div style="display:flex;justify-content:flex-end;gap:4px;margin-bottom:10px">
-          <button id="pm-lang-et" style="background:${lang==='et'?'#2a5298':'#132d5e'};border:1px solid #2a5298;color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:11px;font-family:inherit">🇪🇪 ET</button>
-          <button id="pm-lang-en" style="background:${lang==='en'?'#2a5298':'#132d5e'};border:1px solid #2a5298;color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:11px;font-family:inherit">🇬🇧 EN</button>
-        </div>
-
         <div id="pm-cfg">
 
-          ${mkLabel(tl('lbl_direction'))}
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin:8px 0 3px">
+            <span style="font-size:10px;text-transform:uppercase;letter-spacing:.5px;opacity:.6">${tl('lbl_direction')}</span>
+            <div style="display:flex;gap:3px">
+              <button id="pm-lang-et" style="background:${lang==='et'?'#2a5298':'#132d5e'};border:1px solid #2a5298;color:#fff;border-radius:5px;padding:2px 7px;cursor:pointer;font-size:10px;font-family:inherit;line-height:1.6">🇪🇪 ET</button>
+              <button id="pm-lang-en" style="background:${lang==='en'?'#2a5298':'#132d5e'};border:1px solid #2a5298;color:#fff;border-radius:5px;padding:2px 7px;cursor:pointer;font-size:10px;font-family:inherit;line-height:1.6">🇬🇧 EN</button>
+            </div>
+          </div>
           <div id="pm-directions">
             ${DIRECTIONS.map(d => `
               <button data-dir="${d.code}"
