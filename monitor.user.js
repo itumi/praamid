@@ -263,18 +263,20 @@
   async function findAvailableInRange(dir, date, fromTime, toTime, ticket) {
     const items = await fetchEvents(dir, date);
     let checked = 0;
+    const departures = [];
     for (const item of items) {
       const dep = item.dtstart.split('T')[1].slice(0, 5);
       if (dep >= fromTime && dep <= toTime) {
         checked++;
         const c = item.capacities || {};
         const count = c[ticket] || 0;
+        departures.push({ time: dep, tickets: count });
         if (count > 0) {
-          return { time: dep, count, sv: c.sv||0, pcs: c.pcs||0, bv: c.bv||0, checked };
+          return { time: dep, count, sv: c.sv||0, pcs: c.pcs||0, bv: c.bv||0, checked, departures };
         }
       }
     }
-    return checked > 0 ? { time: null, count: 0, checked } : null;
+    return checked > 0 ? { time: null, count: 0, checked, departures } : null;
   }
 
   // ── booking form helpers ───────────────────────────────────────────────────
@@ -400,6 +402,23 @@
   }
 
   // ── launchConfetti ─────────────────────────────────────────────────────────
+
+  function renderChips(departures) {
+    const el = document.getElementById('pm-chips');
+    if (!el) return;
+    if (!departures || !departures.length) {
+      el.innerHTML = `<span style="font-size:11px;opacity:.35;padding:4px">${lang === 'et' ? 'Väljumisi pole' : 'No departures'}</span>`;
+      return;
+    }
+    el.style.opacity = '1';
+    el.innerHTML = departures.map(d => {
+      const has = d.tickets > 0;
+      return `<span style="display:inline-flex;align-items:center;gap:5px;background:${has ? 'rgba(46,204,113,.13)' : '#132d5e'};border:1px solid ${has ? 'rgba(46,204,113,.35)' : 'transparent'};border-radius:6px;padding:5px 9px;font-size:12px;color:${has ? '#2ecc71' : 'rgba(255,255,255,.6)'}">
+        <span style="width:5px;height:5px;border-radius:50%;background:${has ? '#2ecc71' : '#2a4a7a'};flex-shrink:0"></span>
+        ${d.time}${has ? `<span style="font-size:10px;opacity:.7">&thinsp;(${d.tickets})</span>` : ''}
+      </span>`;
+    }).join('');
+  }
 
   function openKofiTip() {
     window.open('https://buy.stripe.com/dRm7sN1rY4OudlUg6v3Ru00', '_blank', 'noopener');
@@ -667,21 +686,18 @@
           </button>
         </div>
 
-        <div id="pm-status" style="display:none;text-align:center;padding-top:6px">
-          <div style="margin-bottom:0">
-            <span style="font-size:36px;display:inline-block;animation:pm-bob 3s ease-in-out infinite">&#x1F6A2;</span>
+        <div id="pm-status" style="display:none;padding-top:8px">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+            <span style="font-size:26px;flex-shrink:0;display:inline-block;animation:pm-bob 3s ease-in-out infinite">&#x1F6A2;</span>
+            <div style="flex:1;min-width:0">
+              <div id="pm-info" style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+              <div id="pm-scan" style="font-size:11px;opacity:.4;margin-top:2px">—</div>
+            </div>
           </div>
-          <div style="display:flex;justify-content:center;align-items:flex-end;gap:4px;height:20px;margin-bottom:14px">
-            <span style="display:inline-block;width:5px;height:16px;background:#4a8cc4;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.4s 0s ease-in-out infinite"></span>
-            <span style="display:inline-block;width:5px;height:16px;background:#4a8cc4;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.4s .2s ease-in-out infinite"></span>
-            <span style="display:inline-block;width:5px;height:16px;background:#4a8cc4;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.4s .4s ease-in-out infinite"></span>
-            <span style="display:inline-block;width:5px;height:16px;background:#4a8cc4;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.4s .6s ease-in-out infinite"></span>
-            <span style="display:inline-block;width:5px;height:16px;background:#4a8cc4;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.4s .8s ease-in-out infinite"></span>
-          </div>
-          <div id="pm-info" style="font-size:13px;opacity:.65;margin-bottom:10px;line-height:1.8"></div>
-          <div id="pm-log" style="font:14px/1.8 monospace;background:#0d2c5b;border-radius:10px;padding:16px;min-height:60px"></div>
+          <div id="pm-chips" style="background:#0b2350;border-radius:10px;padding:10px 8px;min-height:44px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start;transition:opacity .2s"></div>
+          <div id="pm-log" style="font-size:12px;color:#7fb3ff;opacity:.6;text-align:center;min-height:18px;margin-bottom:14px;line-height:1.5"></div>
           <button id="pm-stop"
-            style="width:100%;margin-top:16px;padding:12px;background:#e74c3c;border:none;border-radius:8px;color:#fff;font:bold 15px system-ui;cursor:pointer">
+            style="width:100%;padding:12px;background:#e74c3c;border:none;border-radius:8px;color:#fff;font:bold 15px system-ui;cursor:pointer">
             ${tl('btn_stop')}
           </button>
         </div>
@@ -947,7 +963,12 @@
         return;
       }
 
-      log(tf('log_checking', n, t));
+      // Dim chips while fetching to signal activity
+      const chipsEl = document.getElementById('pm-chips');
+      if (chipsEl) chipsEl.style.opacity = '0.4';
+      log(lang === 'et' ? 'Kontrollin…' : 'Checking…');
+      const scanEl = document.getElementById('pm-scan');
+      if (scanEl) scanEl.textContent = `${lang === 'et' ? 'Kontroll' : 'Scan'} #${n} · ${t}`;
 
       // ── Lightweight page state check every tick (no-op when correct) ───────
       try { await ensurePageState(dir, date); } catch (_) {}
@@ -958,6 +979,7 @@
         consecutiveErrors = 0;
       } catch (e) {
         consecutiveErrors++;
+        if (chipsEl) chipsEl.style.opacity = '1';
         if (consecutiveErrors >= MAX_ERRORS) {
           log(tf('log_too_many_errors', MAX_ERRORS), '#e74c3c');
           clearInterval(timer);
@@ -968,12 +990,15 @@
         return;
       }
 
+      if (result) renderChips(result.departures);
+      else if (chipsEl) chipsEl.style.opacity = '1';
+
       if (!result) {
-        log(tf('log_no_avail', n, t, fromTime, toTime), '#f39c12');
+        log(lang === 'et' ? 'Valitud vahemikus väljumisi pole' : 'No departures in selected range', '#f39c12');
         return;
       }
       if (result.count === 0) {
-        log(tf('log_none_avail', n, t, result.checked));
+        log(lang === 'et' ? `${result.checked} väljumist kontrollitud — kohti pole` : `${result.checked} departure${result.checked !== 1 ? 's' : ''} checked — all full`);
         return;
       }
 
