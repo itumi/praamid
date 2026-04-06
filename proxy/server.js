@@ -10,7 +10,7 @@ const PORT = process.env.PORT || 3000;
 const PROXY_ORIGIN = (process.env.PROXY_ORIGIN || `http://localhost:${PORT}`).replace(/\/$/, '');
 
 const SCRIPT_PATH = path.join(__dirname, '..', 'monitor.user.js');
-const DEPARTURE_PATH = '/portal/ticket/departure';
+const CHECKOUT_PATH = '/portal/ticket/checkout';
 
 // ── Static asset cache ───────────────────────────────────────────────────────
 // One shared in-memory cache for all users. CSS/JS/fonts/images are identical
@@ -96,7 +96,7 @@ app.use(
           let html = buffer.toString('utf8');
           html = rewrite(html);
 
-          if (req.path.startsWith(DEPARTURE_PATH)) {
+          if (!req.path.startsWith(CHECKOUT_PATH)) {
             const cover = '<style id="pm-flash-cover">body{background:#0a1f45!important;overflow:hidden!important}</style>';
             html = html.includes('<head>')
               ? html.replace('<head>', `<head>${cover}`)
