@@ -2,7 +2,22 @@
   "permissions": {
     "allow": [
       "WebFetch(domain:www.praamid.ee)",
-      "Bash(curl -sI -X GET \"https://www.praamid.ee/online/events?direction=KV&departure-date=2026-04-06&time-shift=0\" -H \"Origin: http://itumi.duckdns.org\" -H \"User-Agent: Mozilla/5.0 \\(iPhone; CPU iPhone OS 17_0 like Mac OS X\\) AppleWebKit/605.1.15 \\(KHTML, like Gecko\\) Version/17.0 Mobile/15E148 Safari/604.1\")"
+      "Bash(curl -sI -X GET \"https://www.praamid.ee/online/events?direction=KV&departure-date=2026-04-06&time-shift=0\" -H \"Origin: http://itumi.duckdns.org\" -H \"User-Agent: Mozilla/5.0 \\(iPhone; CPU iPhone OS 17_0 like Mac OS X\\) AppleWebKit/605.1.15 \\(KHTML, like Gecko\\) Version/17.0 Mobile/15E148 Safari/604.1\")",
+      "WebFetch(domain:ko-fi.com)",
+      "WebFetch(domain:storage.ko-fi.com)",
+      "WebSearch",
+      "WebFetch(domain:help.ko-fi.com)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:iframely.com)",
+      "WebFetch(domain:krysti.engineer)",
+      "WebFetch(domain:medium.com)",
+      "WebFetch(domain:wordpress.com)",
+      "WebFetch(domain:comicfury.com)",
+      "WebFetch(domain:www.technicallyproduct.co.uk)",
+      "WebFetch(domain:forum.ghost.org)",
+      "WebFetch(domain:plugins.trac.wordpress.org)",
+      "WebFetch(domain:plugins.svn.wordpress.org)",
+      "WebFetch(domain:help.hn.plus)"
     ]
   }
 }

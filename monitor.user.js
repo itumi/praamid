@@ -410,7 +410,7 @@
           <span style="font-size:13px;font-weight:600;color:#333">☕ Ko-fi</span>
           <button id="pm-kofi-close" style="background:none;border:none;font-size:22px;line-height:1;cursor:pointer;color:#888;padding:2px 6px">×</button>
         </div>
-        <iframe src="https://ko-fi.com/jakrah/?hidefeed=true&widget=1&embed=true" style="flex:1;border:none;width:100%" allow="payment *"></iframe>
+        <iframe src="https://ko-fi.com/jakrah/?hidefeed=true&widget=1&embed=true&preview=true" style="flex:1;border:none;width:100%" allow="payment *"></iframe>
       </div>`;
     document.body.appendChild(modal);
     modal.querySelector('#pm-kofi-close').addEventListener('click', () => modal.remove());
