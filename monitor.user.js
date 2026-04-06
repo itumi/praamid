@@ -565,8 +565,8 @@
           <div style="display:flex;justify-content:space-between;align-items:baseline;margin:8px 0 3px">
             <span style="font-size:10px;text-transform:uppercase;letter-spacing:.5px;opacity:.6">${tl('lbl_direction')}</span>
             <div style="display:flex;gap:3px">
-              <button id="pm-lang-et" style="background:${lang==='et'?'#2a5298':'#132d5e'};border:1px solid #2a5298;color:#fff;border-radius:5px;padding:2px 7px;cursor:pointer;font-size:10px;font-family:inherit;line-height:1.6">🇪🇪 ET</button>
-              <button id="pm-lang-en" style="background:${lang==='en'?'#2a5298':'#132d5e'};border:1px solid #2a5298;color:#fff;border-radius:5px;padding:2px 7px;cursor:pointer;font-size:10px;font-family:inherit;line-height:1.6">🇬🇧 EN</button>
+              <button id="pm-lang-et" style="background:${lang==='et'?'#2a5298':'#132d5e'};border:1px solid #2a5298;color:#fff;border-radius:4px;padding:1px 5px;cursor:pointer;font-size:9px;font-family:inherit;line-height:1.5">ET</button>
+              <button id="pm-lang-en" style="background:${lang==='en'?'#2a5298':'#132d5e'};border:1px solid #2a5298;color:#fff;border-radius:4px;padding:1px 5px;cursor:pointer;font-size:9px;font-family:inherit;line-height:1.5">EN</button>
             </div>
           </div>
           <div id="pm-directions">
