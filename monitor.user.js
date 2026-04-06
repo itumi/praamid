@@ -420,7 +420,7 @@
     }).join('');
   }
 
-  function openKofiTip() {
+  function openTip() {
     window.open('https://buy.stripe.com/dRm7sN1rY4OudlUg6v3Ru00', '_blank', 'noopener');
   }
 
@@ -1044,11 +1044,11 @@
             </div>
             <div style="display:flex;gap:6px;flex-shrink:0">
               <button id="pm-restart" style="padding:7px 11px;background:#1a3a6b;border:1px solid #2a5298;color:#fff;border-radius:7px;cursor:pointer;font-size:12px;font-family:inherit">${lang === 'et' ? '↺' : '↺'}</button>
-              <button id="pm-tip" style="padding:7px 11px;background:#ff5e5b;border:none;border-radius:7px;color:#fff;cursor:pointer;font-size:12px;font-family:inherit">☕ Tip</button>
+              <button id="pm-tip" style="padding:7px 11px;background:#ff5e5b;border:none;border-radius:7px;color:#fff;cursor:pointer;font-size:12px;font-family:inherit">Tip</button>
             </div>
           </div>`;
           w.querySelector('#pm-restart').addEventListener('click', () => { w.remove(); buildUI(); });
-          w.querySelector('#pm-tip').addEventListener('click', openKofiTip);
+          w.querySelector('#pm-tip').addEventListener('click', openTip);
         }, 800);
       } else if (jatka) {
         consecutiveValiMiss = 0;
@@ -1086,11 +1086,11 @@
             </div>
             <div style="display:flex;gap:6px;flex-shrink:0">
               <button id="pm-restart" style="padding:7px 11px;background:#1a3a6b;border:1px solid #2a5298;color:#fff;border-radius:7px;cursor:pointer;font-size:12px;font-family:inherit">${lang === 'et' ? '↺' : '↺'}</button>
-              <button id="pm-tip" style="padding:7px 11px;background:#ff5e5b;border:none;border-radius:7px;color:#fff;cursor:pointer;font-size:12px;font-family:inherit">☕ Tip</button>
+              <button id="pm-tip" style="padding:7px 11px;background:#ff5e5b;border:none;border-radius:7px;color:#fff;cursor:pointer;font-size:12px;font-family:inherit">Tip</button>
             </div>
           </div>`;
           w.querySelector('#pm-restart').addEventListener('click', () => { w.remove(); buildUI(); });
-          w.querySelector('#pm-tip').addEventListener('click', openKofiTip);
+          w.querySelector('#pm-tip').addEventListener('click', openTip);
         }, 800);
         } else {
           log(tl('log_book_failed'), '#f39c12');
