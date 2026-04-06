@@ -1,0 +1,116 @@
+'use strict';
+
+const express = require('express');
+const path = require('path');
+const fs = require('fs');
+const { createProxyMiddleware, responseInterceptor } = require('http-proxy-middleware');
+
+const TARGET = 'https://www.praamid.ee';
+const PORT = process.env.PORT || 3000;
+const PROXY_ORIGIN = (process.env.PROXY_ORIGIN || `http://localhost:${PORT}`).replace(/\/$/, '');
+
+const SCRIPT_PATH = path.join(__dirname, '..', 'monitor.user.js');
+const DEPARTURE_PATH = '/portal/ticket/departure';
+
+const app = express();
+
+// ── Root redirect ────────────────────────────────────────────────────────────
+app.get('/', (req, res) => {
+  res.redirect('/portal/ticket/departure?direction=KV');
+});
+
+// ── Serve monitoring script ──────────────────────────────────────────────────
+app.get('/__monitor.js', (req, res) => {
+  const raw = fs.readFileSync(SCRIPT_PATH, 'utf8');
+  const script = raw.replace(/\/\/ ==UserScript==[\s\S]*?\/\/ ==\/UserScript==\s*/m, '');
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.send(script);
+});
+
+// ── URL rewriter ─────────────────────────────────────────────────────────────
+const rewrite = (text) =>
+  text
+    .replace(/https:\/\/www\.praamid\.ee/g, PROXY_ORIGIN)
+    .replace(/https:\/\/praamid\.ee/g, PROXY_ORIGIN);
+
+// ── Proxy ────────────────────────────────────────────────────────────────────
+app.use(
+  createProxyMiddleware({
+    target: TARGET,
+    changeOrigin: true,
+    selfHandleResponse: true,
+    on: {
+      proxyReq: (proxyReq, req) => {
+        proxyReq.setHeader('Host', 'www.praamid.ee');
+        proxyReq.setHeader('Accept-Encoding', 'gzip, deflate');
+        proxyReq.removeHeader('x-forwarded-for');
+        proxyReq.removeHeader('x-real-ip');
+
+
+      },
+
+      proxyRes: responseInterceptor(async (buffer, proxyRes, req, res) => {
+        res.removeHeader('content-security-policy');
+        res.removeHeader('content-security-policy-report-only');
+        res.removeHeader('x-frame-options');
+        res.removeHeader('strict-transport-security');
+
+        const loc = res.getHeader('location');
+        if (loc) res.setHeader('location', rewrite(loc));
+
+        const rawCookies = res.getHeader('set-cookie');
+        if (rawCookies) {
+          const cookies = (Array.isArray(rawCookies) ? rawCookies : [rawCookies]).map(c =>
+            c
+              .replace(/;\s*domain=[^;]*/gi, '')
+              .replace(/;\s*secure(?=\s*(?:;|$))/gi, '')
+              .replace(/;\s*samesite=[^;]*/gi, '')
+          );
+          res.setHeader('set-cookie', cookies);
+        }
+
+        const ct = proxyRes.headers['content-type'] || '';
+
+        if (ct.includes('text/html')) {
+          let html = buffer.toString('utf8');
+          html = rewrite(html);
+
+          if (req.path.startsWith(DEPARTURE_PATH)) {
+            const cover = '<style id="pm-flash-cover">body{background:#0a1f45!important;overflow:hidden!important}</style>';
+            html = html.includes('<head>')
+              ? html.replace('<head>', `<head>${cover}`)
+              : cover + html;
+            const tag = '<script src="/__monitor.js"></script>';
+            html = html.includes('</body>')
+              ? html.replace('</body>', `${tag}\n</body>`)
+              : html + `\n${tag}`;
+          }
+
+          return html;
+        }
+
+        if (ct.includes('javascript') || ct.includes('text/css')) {
+          return rewrite(buffer.toString('utf8'));
+        }
+
+        return buffer;
+      }),
+
+      error: (err, req, res) => {
+        console.error('[proxy error]', err.message);
+        if (!res.headersSent) res.status(502).send('Proxy error — check server logs.');
+      },
+    },
+  })
+);
+
+// ── Start ────────────────────────────────────────────────────────────────────
+app.listen(PORT, () => {
+  console.log(`\nPraamid proxy running`);
+  console.log(`Landing: http://localhost:${PORT}/`);
+  if (PROXY_ORIGIN !== `http://localhost:${PORT}`) {
+    console.log(`Public:  ${PROXY_ORIGIN}/`);
+  }
+  console.log();
+});
