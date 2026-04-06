@@ -46,6 +46,7 @@
       pass_tasuta: 'Tasuta pilet', pass_pusielanik: 'Püsielaniku sooduspilet',
       err_time: 'Vali kellaaeg', err_idcode: '11-kohaline isikukood',
       err_email: 'Vigane e-posti aadress', err_phone: 'Ainult numbrid',
+      err_reg: 'Kohustuslik', err_required: 'Kohustuslik',
       loading: 'Laadimine…', no_departures: 'Väljumisi pole',
       log_setup:             'Ettevalmistus…',
       log_setup_fail:        e  => `❌ Seadistus ebaõnnestus: ${e}`,
@@ -77,6 +78,7 @@
       pass_tasuta: 'Free ticket', pass_pusielanik: 'Resident discount',
       err_time: 'Select departure time', err_idcode: '11-digit ID code',
       err_email: 'Invalid email address', err_phone: 'Numbers only',
+      err_reg: 'Required', err_required: 'Required',
       loading: 'Loading…', no_departures: 'No departures',
       log_setup:             'Setting up…',
       log_setup_fail:        e  => `❌ Setup failed: ${e}`,
@@ -585,6 +587,8 @@
     const base = fp.selectedDates[0] || new Date();
     const next = new Date(base);
     next.setDate(next.getDate() + delta);
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    if (next < today) return; // never go before today
     fp.setDate(next, true);
     const inp = document.getElementById('pm-date-input');
     if (inp) inp.value = getSelectedDate();
@@ -596,7 +600,7 @@
     const cfg = loadCfg();
 
     const contactFields = `
-      ${mkLabel(tl('lbl_reg'))}
+      ${mkLabel(tl('lbl_reg'), 'pm-reg-err')}
       <input id="pm-reg" type="text" placeholder="123ABC" value="${cfg.regNr || ''}" style="${baseInput}" />
       ${mkLabel(tl('lbl_email'), 'pm-email-err')}
       <input id="pm-email" type="email" placeholder="email@example.com" value="${cfg.email || ''}" style="${baseInput}" />
@@ -805,12 +809,26 @@
 
     // Date display + prev/next buttons
     const dateInput = document.getElementById('pm-date-input');
-    const updateDateDisplay = () => { dateInput.value = getSelectedDate(); };
+    const today = new Date().toISOString().split('T')[0];
+    dateInput.min = today;
+
+    const prevBtn = document.getElementById('pm-prev-day');
+    const updateDateDisplay = () => {
+      dateInput.value = getSelectedDate();
+      // Disable ◀ when already on today
+      const isToday = getSelectedDate() <= today;
+      prevBtn.disabled = isToday;
+      prevBtn.style.opacity = isToday ? '.3' : '1';
+      prevBtn.style.cursor = isToday ? 'default' : 'pointer';
+    };
     updateDateDisplay();
 
     dateInput.addEventListener('change', () => {
+      let val = dateInput.value;
+      if (val < today) { val = today; dateInput.value = today; }
       const fp = document.querySelector('.flatpickr-input')?._flatpickr;
-      if (fp) fp.setDate(dateInput.value, true);
+      if (fp) fp.setDate(val, true);
+      updateDateDisplay();
       refresh();
     });
 
@@ -839,6 +857,7 @@
     initDateFromStorage().then(() => { updateDateDisplay(); refresh(); });
 
     // Clear field errors on input
+    document.getElementById('pm-reg')?.addEventListener('input', () => clearFieldError('pm-reg'));
     document.getElementById('pm-email')?.addEventListener('input', () => clearFieldError('pm-email'));
     document.getElementById('pm-phone')?.addEventListener('input', () => clearFieldError('pm-phone'));
     document.getElementById('pm-isikukood')?.addEventListener('input', () => clearFieldError('pm-isikukood'));
@@ -859,7 +878,7 @@
       const phone = (document.getElementById('pm-phone')?.value || '').trim();
 
       // Clear previous errors
-      ['pm-time', 'pm-isikukood', 'pm-email', 'pm-phone'].forEach(id => clearFieldError(id));
+      ['pm-time', 'pm-isikukood', 'pm-reg', 'pm-email', 'pm-phone'].forEach(id => clearFieldError(id));
 
       let hasError = false;
       if (!timeFrom || !timeTo) {
@@ -870,11 +889,21 @@
         fieldError('pm-isikukood', tl('err_idcode'));
         hasError = true;
       }
-      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      if (!regNr) {
+        fieldError('pm-reg', tl('err_reg'));
+        hasError = true;
+      }
+      if (!email) {
+        fieldError('pm-email', tl('err_required'));
+        hasError = true;
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         fieldError('pm-email', tl('err_email'));
         hasError = true;
       }
-      if (phone && !/^[\d\s+\-()]+$/.test(phone)) {
+      if (!phone) {
+        fieldError('pm-phone', tl('err_required'));
+        hasError = true;
+      } else if (!/^[\d\s+\-()]+$/.test(phone)) {
         fieldError('pm-phone', tl('err_phone'));
         hasError = true;
       }
