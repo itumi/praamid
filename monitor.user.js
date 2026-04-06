@@ -990,14 +990,16 @@
           document.body.style.overflow = '';
           document.documentElement.style.overflow = '';
           document.body.style.width = '';
-          w.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99999;background:#0d2a50;color:#fff;font:13px/1.5 system-ui,sans-serif;border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,.6);width:300px;overflow:hidden;';
-          w.innerHTML = `<div style="padding:18px 16px;text-align:center">
-            <div style="font-size:38px;margin-bottom:8px">&#x1F389;</div>
-            <div style="font-size:15px;font-weight:700;color:#2ecc71;margin-bottom:8px">${tl('success_title')}</div>
-            <div style="font-size:11px;opacity:.6;line-height:1.9;margin-bottom:14px">${dir} &middot; ${date}<br>${result.time} &middot; ${ticketOpts()[ticket]}</div>
-            <div style="display:flex;gap:8px">
-              <button id="pm-restart" style="flex:1;padding:9px;background:#1a3a6b;border:1px solid #2a5298;color:#fff;border-radius:7px;cursor:pointer;font-size:12px;font-family:inherit">${lang === 'et' ? '↺ Otsi uuesti' : '↺ Search again'}</button>
-              <button id="pm-tip" style="flex:1;padding:9px;background:#ff5e5b;border:none;border-radius:7px;color:#fff;cursor:pointer;font-size:12px;font-family:inherit">☕ Tip</button>
+          w.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:99999;background:#0d2a50;color:#fff;font:13px/1.5 system-ui,sans-serif;box-shadow:0 -2px 20px rgba(0,0,0,.5);';
+          w.innerHTML = `<div style="max-width:460px;margin:0 auto;padding:12px 16px 20px;display:flex;align-items:center;gap:10px">
+            <div style="font-size:28px;flex-shrink:0">&#x1F389;</div>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:13px;font-weight:700;color:#2ecc71">${tl('success_title')}</div>
+              <div style="font-size:11px;opacity:.55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${result.time} &middot; ${dir} &middot; ${ticketOpts()[ticket]}</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-shrink:0">
+              <button id="pm-restart" style="padding:7px 11px;background:#1a3a6b;border:1px solid #2a5298;color:#fff;border-radius:7px;cursor:pointer;font-size:12px;font-family:inherit">${lang === 'et' ? '↺' : '↺'}</button>
+              <button id="pm-tip" style="padding:7px 11px;background:#ff5e5b;border:none;border-radius:7px;color:#fff;cursor:pointer;font-size:12px;font-family:inherit">☕ Tip</button>
             </div>
           </div>`;
           w.querySelector('#pm-restart').addEventListener('click', () => { w.remove(); buildUI(); });
@@ -1027,14 +1029,16 @@
           document.body.style.overflow = '';
           document.documentElement.style.overflow = '';
           document.body.style.width = '';
-          w.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99999;background:#0d2a50;color:#fff;font:13px/1.5 system-ui,sans-serif;border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,.6);width:300px;overflow:hidden;';
-          w.innerHTML = `<div style="padding:18px 16px;text-align:center">
-            <div style="font-size:38px;margin-bottom:8px">&#x1F389;</div>
-            <div style="font-size:15px;font-weight:700;color:#2ecc71;margin-bottom:8px">${tl('success_title')}</div>
-            <div style="font-size:11px;opacity:.6;line-height:1.9;margin-bottom:14px">${dir} &middot; ${date}<br>${result.time} &middot; ${ticketOpts()[ticket]}</div>
-            <div style="display:flex;gap:8px">
-              <button id="pm-restart" style="flex:1;padding:9px;background:#1a3a6b;border:1px solid #2a5298;color:#fff;border-radius:7px;cursor:pointer;font-size:12px;font-family:inherit">${lang === 'et' ? '↺ Otsi uuesti' : '↺ Search again'}</button>
-              <button id="pm-tip" style="flex:1;padding:9px;background:#ff5e5b;border:none;border-radius:7px;color:#fff;cursor:pointer;font-size:12px;font-family:inherit">☕ Tip</button>
+          w.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:99999;background:#0d2a50;color:#fff;font:13px/1.5 system-ui,sans-serif;box-shadow:0 -2px 20px rgba(0,0,0,.5);';
+          w.innerHTML = `<div style="max-width:460px;margin:0 auto;padding:12px 16px 20px;display:flex;align-items:center;gap:10px">
+            <div style="font-size:28px;flex-shrink:0">&#x1F389;</div>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:13px;font-weight:700;color:#2ecc71">${tl('success_title')}</div>
+              <div style="font-size:11px;opacity:.55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${result.time} &middot; ${dir} &middot; ${ticketOpts()[ticket]}</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-shrink:0">
+              <button id="pm-restart" style="padding:7px 11px;background:#1a3a6b;border:1px solid #2a5298;color:#fff;border-radius:7px;cursor:pointer;font-size:12px;font-family:inherit">${lang === 'et' ? '↺' : '↺'}</button>
+              <button id="pm-tip" style="padding:7px 11px;background:#ff5e5b;border:none;border-radius:7px;color:#fff;cursor:pointer;font-size:12px;font-family:inherit">☕ Tip</button>
             </div>
           </div>`;
           w.querySelector('#pm-restart').addEventListener('click', () => { w.remove(); buildUI(); });
