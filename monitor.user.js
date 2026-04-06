@@ -1155,6 +1155,22 @@
 
   // ── boot ──────────────────────────────────────────────────────────────────
 
+  // Detect SPA navigation (Angular uses history.pushState).
+  // When the user lands back on the departure page (e.g. after removing a ticket
+  // from the basket on checkout), rebuild the full widget if it's not already open.
+  function onNavigate() {
+    if (!location.pathname.startsWith('/portal/ticket/departure')) return;
+    if (document.getElementById('pm-cfg')) return; // full widget already visible
+    setTimeout(() => {
+      document.getElementById('pm-widget')?.remove();
+      buildUI();
+    }, 500);
+  }
+
+  const _push = history.pushState.bind(history);
+  history.pushState = function (...a) { _push(...a); onNavigate(); };
+  window.addEventListener('popstate', onNavigate);
+
   setTimeout(buildUI, 400);
 
 })();
