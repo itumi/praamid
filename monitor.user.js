@@ -613,7 +613,7 @@
         #pm-date-input{position:relative}
         #pm-date-input::-webkit-calendar-picker-indicator{opacity:0;position:absolute;top:0;left:0;width:100%;height:100%;cursor:pointer}
         @keyframes pm-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
-        @keyframes pm-wave{0%,60%,100%{transform:scaleY(.25);opacity:.25}30%{transform:scaleY(1);opacity:.75}}
+        @keyframes pm-wave{0%,100%{transform:scaleY(.1);opacity:.15}50%{transform:scaleY(1);opacity:1}}
       </style>
       <div style="max-width:460px;margin:0 auto;padding:8px 16px 12px;min-height:100vh;box-sizing:border-box">
 
@@ -686,16 +686,24 @@
           </button>
         </div>
 
-        <div id="pm-status" style="display:none;padding-top:8px">
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
-            <span style="font-size:26px;flex-shrink:0;display:inline-block;animation:pm-bob 3s ease-in-out infinite">&#x1F6A2;</span>
-            <div style="flex:1;min-width:0">
-              <div id="pm-info" style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
-              <div id="pm-scan" style="font-size:11px;opacity:.4;margin-top:2px">—</div>
-            </div>
+        <div id="pm-status" style="display:none;padding-top:12px;text-align:center">
+          <div id="pm-info" style="font-size:13px;font-weight:600;margin-bottom:3px"></div>
+          <div id="pm-scan" style="font-size:11px;opacity:.38;margin-bottom:18px">—</div>
+
+          <div style="display:flex;justify-content:center;align-items:flex-end;gap:3px;height:36px;margin-bottom:20px;filter:drop-shadow(0 0 5px rgba(90,160,255,.5))">
+            <span style="display:inline-block;width:4px;height:18px;background:#3a7bc8;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.8s 0s ease-in-out infinite"></span>
+            <span style="display:inline-block;width:4px;height:22px;background:#4589d4;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.8s .18s ease-in-out infinite"></span>
+            <span style="display:inline-block;width:4px;height:28px;background:#5097e0;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.8s .36s ease-in-out infinite"></span>
+            <span style="display:inline-block;width:4px;height:34px;background:#5ba5f5;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.8s .54s ease-in-out infinite"></span>
+            <span style="display:inline-block;width:5px;height:36px;background:#70b5ff;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.8s .72s ease-in-out infinite"></span>
+            <span style="display:inline-block;width:4px;height:34px;background:#5ba5f5;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.8s .90s ease-in-out infinite"></span>
+            <span style="display:inline-block;width:4px;height:28px;background:#5097e0;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.8s 1.08s ease-in-out infinite"></span>
+            <span style="display:inline-block;width:4px;height:22px;background:#4589d4;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.8s 1.26s ease-in-out infinite"></span>
+            <span style="display:inline-block;width:4px;height:18px;background:#3a7bc8;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.8s 1.44s ease-in-out infinite"></span>
           </div>
-          <div id="pm-chips" style="background:#0b2350;border-radius:10px;padding:10px 8px;min-height:44px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start;transition:opacity .2s"></div>
-          <div id="pm-log" style="font-size:12px;color:#7fb3ff;opacity:.6;text-align:center;min-height:18px;margin-bottom:14px;line-height:1.5"></div>
+
+          <div id="pm-chips" style="background:#0b2350;border-radius:10px;padding:10px 8px;min-height:44px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-content:flex-start;transition:opacity .2s"></div>
+          <div id="pm-log" style="font-size:12px;color:#7fb3ff;opacity:.6;min-height:18px;margin-bottom:14px;line-height:1.5"></div>
           <button id="pm-stop"
             style="width:100%;padding:12px;background:#e74c3c;border:none;border-radius:8px;color:#fff;font:bold 15px system-ui;cursor:pointer">
             ${tl('btn_stop')}
