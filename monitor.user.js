@@ -29,20 +29,87 @@
     { code: 'VK', from: 'Virtsu',    fromSub: 'Mandri-Eesti',     to: 'Kuivastu', toSub: 'Muhu ja Saaremaa' },
   ];
 
-  const TICKET_OPTS = {
-    sv: 'Sõiduauto (car)',
-    pcs: 'Jalakäija (pedestrian)',
-    bv: 'Veos (freight)',
+  // ── i18n ──────────────────────────────────────────────────────────────────
+  const LANG_KEY = 'praamid_lang';
+  let lang = localStorage.getItem(LANG_KEY) || 'et';
+
+  const i18n = {
+    et: {
+      lbl_direction: 'Suund',       lbl_date: 'Kuupäev',
+      lbl_time: 'Väljumisaeg',      lbl_ticket: 'Pilet',
+      lbl_idcode: 'Isikukood',      lbl_reg: 'Reg. number',
+      lbl_email: 'E-post',          lbl_phone: 'Telefon',
+      btn_start: '&#9654;&nbsp;&nbsp;Alusta otsimist',
+      btn_stop:  '&#9632;&nbsp;&nbsp;Peata',
+      ticket_sv: 'Sõiduauto', ticket_pcs: 'Jalakäija', ticket_bv: 'Veos',
+      pass_taispilet: 'Täispilet', pass_sooduspilet: 'Sooduspilet',
+      pass_tasuta: 'Tasuta pilet', pass_pusielanik: 'Püsielaniku sooduspilet',
+      err_time: 'Vali kellaaeg', err_idcode: '11-kohaline isikukood',
+      err_email: 'Vigane e-posti aadress', err_phone: 'Ainult numbrid',
+      loading: 'Laadimine…', no_departures: 'Väljumisi pole',
+      log_setup:             'Ettevalmistus…',
+      log_setup_fail:        e  => `❌ Seadistus ebaõnnestus: ${e}`,
+      log_no_deps:           (f,t) => `⚠ Väljumisi ${f}–${t} ei leitud\nKontrolli kuupäeva ja kellaaega`,
+      log_checking:          (n,t) => `#${n} [${t}] kontrollin…`,
+      log_past_date:         d  => `⚠ Kuupäev ${d} on möödas\nPeata ja alusta uuesti`,
+      log_no_avail:          (n,t,f,to) => `#${n} [${t}]\nVäljumisi ${f}–${to} ei leitud`,
+      log_none_avail:        (n,t,c) => `#${n} [${t}]\nKontrollitud ${c} väljumist — kohti pole`,
+      log_found:             (time,c) => `🔎 ${time} — ${c} koht(i) saadaval!\nUuendan lehte…`,
+      log_clicking:          'Klikkin Vali…',
+      log_booked:            '🎉 Pilet broneeritud! Lõpeta makse…',
+      log_jatka_uncertain:   '⚠ Jätka klikkis aga ei kinnitanud\nJätkan otsimist…',
+      log_jatka_missing:     '⚠ Jätkat ei leitud\nProovin uuesti 5s pärast…',
+      log_book_failed:       '⚠ Broneerimine ebaõnnestus — jätkan otsimist…',
+      log_vali_gone:         (n,s) => `⚠ Vali puudub (${n}) — koht läks?\nJätkan ${s}s pärast…`,
+      log_too_many_errors:   m  => `⚠ ${m} viga järjest\nKontrolli ühendust — peatatud`,
+      log_error:             (n,c,m,e) => `#${n} viga (${c}/${m}): ${e}`,
+      success_title: 'Pilet saadud!',
+    },
+    en: {
+      lbl_direction: 'Direction',   lbl_date: 'Date',
+      lbl_time: 'Departure time',   lbl_ticket: 'Ticket',
+      lbl_idcode: 'ID code',        lbl_reg: 'Reg. number',
+      lbl_email: 'Email',           lbl_phone: 'Phone',
+      btn_start: '&#9654;&nbsp;&nbsp;Start monitoring',
+      btn_stop:  '&#9632;&nbsp;&nbsp;Stop',
+      ticket_sv: 'Car', ticket_pcs: 'Pedestrian', ticket_bv: 'Freight',
+      pass_taispilet: 'Full price', pass_sooduspilet: 'Discounted',
+      pass_tasuta: 'Free ticket', pass_pusielanik: 'Resident discount',
+      err_time: 'Select departure time', err_idcode: '11-digit ID code',
+      err_email: 'Invalid email address', err_phone: 'Numbers only',
+      loading: 'Loading…', no_departures: 'No departures',
+      log_setup:             'Setting up…',
+      log_setup_fail:        e  => `❌ Setup failed: ${e}`,
+      log_no_deps:           (f,t) => `⚠ No departures for ${f}–${t}\nCheck date and time range`,
+      log_checking:          (n,t) => `#${n} [${t}] checking…`,
+      log_past_date:         d  => `⚠ Date ${d} is in the past\nStop and restart for today`,
+      log_no_avail:          (n,t,f,to) => `#${n} [${t}]\nNo departures in ${f}–${to}`,
+      log_none_avail:        (n,t,c) => `#${n} [${t}]\nChecked ${c} departures — none available`,
+      log_found:             (time,c) => `🔎 ${time} — ${c} ticket(s) available!\nRefreshing page…`,
+      log_clicking:          'Clicking select…',
+      log_booked:            '🎉 Ticket booked! Complete payment…',
+      log_jatka_uncertain:   '⚠ Confirmed but page did not navigate\nResuming search…',
+      log_jatka_missing:     '⚠ Confirm button missing\nRetrying in 5s…',
+      log_book_failed:       '⚠ Booking failed — resuming search…',
+      log_vali_gone:         (n,s) => `⚠ Select missing (${n}) — ticket taken?\nResuming in ${s}s…`,
+      log_too_many_errors:   m  => `⚠ ${m} consecutive errors\nCheck connection — stopped`,
+      log_error:             (n,c,m,e) => `#${n} error (${c}/${m}): ${e}`,
+      success_title: 'Ticket booked!',
+    },
   };
+
+  const tl = key => { const v = i18n[lang][key]; return typeof v === 'function' ? v : v; };
+  const tf = (key, ...args) => { const v = i18n[lang][key]; return typeof v === 'function' ? v(...args) : v; };
+
+  // ── ticket / passenger lookup helpers (language-aware) ─────────────────────
+  const ticketOpts   = () => ({ sv: tl('ticket_sv'), pcs: tl('ticket_pcs'), bv: tl('ticket_bv') });
+  const passengerOpts = () => ({
+    taispilet: tl('pass_taispilet'), sooduspilet: tl('pass_sooduspilet'),
+    tasuta: tl('pass_tasuta'), pusielanik: tl('pass_pusielanik'),
+  });
 
   // Passenger types for car ticket (sv) — order matches the modal UI order
   const PASSENGER_KEYS = ['taispilet', 'sooduspilet', 'tasuta', 'pusielanik'];
-  const PASSENGER_OPTS = {
-    taispilet: 'Täispilet',
-    sooduspilet: 'Sooduspilet',
-    tasuta: 'Tasuta pilet',
-    pusielanik: 'Püsielaniku sooduspilet',
-  };
 
   // ── helpers ────────────────────────────────────────────────────────────────
 
@@ -472,11 +539,11 @@
     const cfg = loadCfg();
 
     const contactFields = `
-      ${mkLabel('Reg. number')}
+      ${mkLabel(tl('lbl_reg'))}
       <input id="pm-reg" type="text" placeholder="123ABC" value="${cfg.regNr || ''}" style="${baseInput}" />
-      ${mkLabel('E-post', 'pm-email-err')}
+      ${mkLabel(tl('lbl_email'), 'pm-email-err')}
       <input id="pm-email" type="email" placeholder="email@example.com" value="${cfg.email || ''}" style="${baseInput}" />
-      ${mkLabel('Telefon', 'pm-phone-err')}
+      ${mkLabel(tl('lbl_phone'), 'pm-phone-err')}
       <input id="pm-phone" type="tel" placeholder="+37255512345" value="${cfg.phone || ''}" style="${baseInput}" />
     `;
 
@@ -493,9 +560,14 @@
       </style>
       <div style="max-width:460px;margin:0 auto;padding:16px 16px 40px;min-height:100vh;box-sizing:border-box">
 
+        <div style="display:flex;justify-content:flex-end;gap:4px;margin-bottom:10px">
+          <button id="pm-lang-et" style="background:${lang==='et'?'#2a5298':'#132d5e'};border:1px solid #2a5298;color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:11px;font-family:inherit">🇪🇪 ET</button>
+          <button id="pm-lang-en" style="background:${lang==='en'?'#2a5298':'#132d5e'};border:1px solid #2a5298;color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:11px;font-family:inherit">🇬🇧 EN</button>
+        </div>
+
         <div id="pm-cfg">
 
-          ${mkLabel('Suund')}
+          ${mkLabel(tl('lbl_direction'))}
           <div id="pm-directions">
             ${DIRECTIONS.map(d => `
               <button data-dir="${d.code}"
@@ -512,7 +584,7 @@
               </button>`).join('')}
           </div>
 
-          ${mkLabel('Kuupäev')}
+          ${mkLabel(tl('lbl_date'))}
           <div style="display:flex;gap:4px;align-items:center">
             <button id="pm-prev-day"
               style="background:#132d5e;border:1px solid #2a5298;color:#7fb3ff;border-radius:6px;padding:7px 11px;cursor:pointer;font-size:13px;flex-shrink:0">&#9664;</button>
@@ -522,7 +594,7 @@
               style="background:#132d5e;border:1px solid #2a5298;color:#7fb3ff;border-radius:6px;padding:7px 11px;cursor:pointer;font-size:13px;flex-shrink:0">&#9654;</button>
           </div>
 
-          ${mkLabel('Väljumisaeg', 'pm-time-err')}
+          ${mkLabel(tl('lbl_time'), 'pm-time-err')}
           <div style="display:flex;gap:4px;align-items:center">
             <select id="pm-time-from" style="${baseInput}flex:1">
               <option value="">—</option>
@@ -535,15 +607,15 @@
               style="background:#132d5e;border:1px solid #2a5298;color:#7fb3ff;border-radius:6px;padding:6px 9px;cursor:pointer;font-size:14px;flex-shrink:0">&#8635;</button>
           </div>
 
-          ${mkLabel('Pilet')}
+          ${mkLabel(tl('lbl_ticket'))}
           <select id="pm-passenger" style="${baseInput}">
             ${PASSENGER_KEYS.map(k =>
-              `<option value="${k}"${k === (cfg.passengerType || 'taispilet') ? ' selected' : ''}>${PASSENGER_OPTS[k]}</option>`
+              `<option value="${k}"${k === (cfg.passengerType || 'taispilet') ? ' selected' : ''}>${passengerOpts()[k]}</option>`
             ).join('')}
           </select>
 
           <div id="pm-isikukood-wrap" style="display:${cfg.passengerType === 'pusielanik' ? '' : 'none'}">
-            ${mkLabel('Isikukood', 'pm-isikukood-err')}
+            ${mkLabel(tl('lbl_idcode'), 'pm-isikukood-err')}
             <input id="pm-isikukood" type="text" placeholder="01234567890" maxlength="11"
               value="${cfg.isikukood || ''}" style="${baseInput}" />
           </div>
@@ -552,7 +624,7 @@
 
           <button id="pm-start"
             style="width:100%;margin-top:20px;padding:14px;background:#2ecc71;border:none;border-radius:8px;color:#fff;font:bold 15px system-ui;cursor:pointer;letter-spacing:.3px">
-            &#9654; &nbsp;Alusta otsimist
+            ${tl('btn_start')}
           </button>
         </div>
 
@@ -571,7 +643,7 @@
           <div id="pm-log" style="font:14px/1.8 monospace;background:#0d2c5b;border-radius:10px;padding:20px;min-height:80px"></div>
           <button id="pm-stop"
             style="width:100%;margin-top:24px;padding:14px;background:#e74c3c;border:none;border-radius:8px;color:#fff;font:bold 15px system-ui;cursor:pointer">
-            &#9632; &nbsp;Stop
+            ${tl('btn_stop')}
           </button>
         </div>
 
@@ -588,6 +660,20 @@
     document.body.style.position = 'fixed';
     document.body.style.width = '100%';
 
+    // Language toggle
+    ['et', 'en'].forEach(l => {
+      document.getElementById(`pm-lang-${l}`)?.addEventListener('click', () => {
+        lang = l;
+        localStorage.setItem(LANG_KEY, l);
+        document.getElementById('pm-widget')?.remove();
+        document.documentElement.style.overflow = '';
+        document.body.style.overflow = '';
+        document.body.style.position = '';
+        document.body.style.width = '';
+        buildUI();
+      });
+    });
+
     // Show/hide isikukood field
     document.getElementById('pm-passenger').addEventListener('change', e => {
       document.getElementById('pm-isikukood-wrap').style.display =
@@ -600,15 +686,15 @@
       const date = getSelectedDate();
       const fromSel = document.getElementById('pm-time-from');
       const toSel = document.getElementById('pm-time-to');
-      fromSel.innerHTML = '<option>Loading\u2026</option>';
-      toSel.innerHTML = '<option>Loading\u2026</option>';
+      fromSel.innerHTML = `<option>${tl('loading')}</option>`;
+      toSel.innerHTML = `<option>${tl('loading')}</option>`;
       try {
         const items = await fetchEvents(dir, date);
         fromSel.innerHTML = '';
         toSel.innerHTML = '';
         if (!items.length) {
-          fromSel.innerHTML = '<option value="">No departures</option>';
-          toSel.innerHTML = '<option value="">No departures</option>';
+          fromSel.innerHTML = `<option value="">${tl('no_departures')}</option>`;
+          toSel.innerHTML = `<option value="">${tl('no_departures')}</option>`;
           return;
         }
         items.forEach(item => {
@@ -705,19 +791,19 @@
 
       let hasError = false;
       if (!timeFrom || !timeTo) {
-        fieldError('pm-time', 'vali kellaaeg');
+        fieldError('pm-time', tl('err_time'));
         hasError = true;
       }
       if (passengerType === 'pusielanik' && !/^\d{11}$/.test(isikukood)) {
-        fieldError('pm-isikukood', '11 numbrit');
+        fieldError('pm-isikukood', tl('err_idcode'));
         hasError = true;
       }
       if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        fieldError('pm-email', 'Sisesta korrektne email');
+        fieldError('pm-email', tl('err_email'));
         hasError = true;
       }
       if (phone && !/^[\d\s+\-()]+$/.test(phone)) {
-        fieldError('pm-phone', 'Ainult numbrid');
+        fieldError('pm-phone', tl('err_phone'));
         hasError = true;
       }
       if (hasError) return;
@@ -732,7 +818,7 @@
       document.getElementById('pm-cfg').style.display = 'none';
       document.getElementById('pm-status').style.display = '';
       document.getElementById('pm-info').textContent =
-        `${dir} \u00b7 ${date} \u00b7 ${timeFrom}\u2013${timeTo} \u00b7 ${TICKET_OPTS[ticket]}`;
+        `${dir} \u00b7 ${date} \u00b7 ${timeFrom}\u2013${timeTo} \u00b7 ${ticketOpts()[ticket]}`;
 
       startLoop(dir, date, timeFrom, timeTo, ticket, bookCfg, interval);
     });
@@ -770,12 +856,12 @@
     let consecutiveValiMiss = 0;
 
     // ── Pre-flight: set page to correct direction + date, load departures ─────
-    log('Setting up page\u2026');
+    log(tl('log_setup'));
     try {
       await ensurePageState(dir, date);
       await refreshDeparturePage(dir, date);
     } catch (e) {
-      log(`\u274c Setup failed: ${e.message}`, '#e74c3c');
+      log(tf('log_setup_fail', e.message), '#e74c3c');
       return;
     }
 
@@ -787,7 +873,7 @@
       });
 
     if (!inRange()) {
-      log(`\u26a0 No departures visible for ${fromTime}\u2013${toTime}\nCheck date/times and try again`, '#f39c12');
+      log(tf('log_no_deps', fromTime, toTime), '#f39c12');
       // Show config panel again so user can adjust
       document.getElementById('pm-cfg').style.display = '';
       document.getElementById('pm-status').style.display = 'none';
@@ -809,11 +895,11 @@
       // ── Midnight rollover: warn if monitoring date is now in the past ──────
       const today = new Date().toISOString().split('T')[0];
       if (date < today) {
-        log(`\u26a0 Date ${date} is in the past\nStop and restart for today`, '#f39c12');
+        log(tf('log_past_date', date), '#f39c12');
         return;
       }
 
-      log(`#${n} [${t}] checking\u2026`);
+      log(tf('log_checking', n, t));
 
       // ── Lightweight page state check every tick (no-op when correct) ───────
       try { await ensurePageState(dir, date); } catch (_) {}
@@ -825,29 +911,29 @@
       } catch (e) {
         consecutiveErrors++;
         if (consecutiveErrors >= MAX_ERRORS) {
-          log(`\u26a0 ${MAX_ERRORS} consecutive errors\nCheck connection — stopped`, '#e74c3c');
+          log(tf('log_too_many_errors', MAX_ERRORS), '#e74c3c');
           clearInterval(timer);
           running = false;
           return;
         }
-        log(`#${n} error (${consecutiveErrors}/${MAX_ERRORS}): ${e.message}`, '#e74c3c');
+        log(tf('log_error', n, consecutiveErrors, MAX_ERRORS, e.message), '#e74c3c');
         return;
       }
 
       if (!result) {
-        log(`#${n} [${t}]\nNo departures in ${fromTime}\u2013${toTime}`, '#f39c12');
+        log(tf('log_no_avail', n, t, fromTime, toTime), '#f39c12');
         return;
       }
       if (result.count === 0) {
-        log(`#${n} [${t}]\nChecked ${result.checked} dep \u2014 none available`);
+        log(tf('log_none_avail', n, t, result.checked));
         return;
       }
 
       clearInterval(timer);
-      log(`\u{1F50E} ${result.time} \u2014 ${result.count} ticket(s)!\nRefreshing page\u2026`, '#2ecc71');
+      log(tf('log_found', result.time, result.count), '#2ecc71');
 
       await refreshDeparturePage(dir, date);
-      log(`Clicking Vali\u2026`, '#2ecc71');
+      log(tl('log_clicking'), '#2ecc71');
       const { vali, jatka, confirmed } = await book(result.time, bookCfg);
 
       if (jatka && confirmed) {
@@ -856,7 +942,7 @@
         releaseWakeLock();
         beep();
         launchConfetti();
-        log('\uD83C\uDF89 Ticket booked! Complete payment\u2026', '#2ecc71');
+        log(tl('log_booked'), '#2ecc71');
         setTimeout(() => {
           const w = document.getElementById('pm-widget');
           if (!w) return;
@@ -868,18 +954,18 @@
           w.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99999;background:#0d2a50;color:#fff;font:13px/1.5 system-ui,sans-serif;border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,.6);width:260px;overflow:hidden;';
           w.innerHTML = `<div style="padding:18px 16px;text-align:center">
             <div style="font-size:38px;margin-bottom:8px">&#x1F389;</div>
-            <div style="font-size:15px;font-weight:700;color:#2ecc71;margin-bottom:8px">Pilet saadud!</div>
-            <div style="font-size:11px;opacity:.6;line-height:1.9">${dir} &middot; ${date}<br>${result.time} &middot; ${TICKET_OPTS[ticket]}</div>
+            <div style="font-size:15px;font-weight:700;color:#2ecc71;margin-bottom:8px">${tl('success_title')}</div>
+            <div style="font-size:11px;opacity:.6;line-height:1.9">${dir} &middot; ${date}<br>${result.time} &middot; ${ticketOpts()[ticket]}</div>
           </div>`;
         }, 800);
       } else if (jatka) {
         consecutiveValiMiss = 0;
         // Jätka was clicked but page didn't navigate — booking uncertain, resume search
-        log('\u26a0 J\u00e4tka clicked but not confirmed\nResuming search\u2026', '#f39c12');
+        log(tl('log_jatka_uncertain'), '#f39c12');
         timer = setInterval(safeTick, intervalSec * 1000);
       } else if (vali) {
         consecutiveValiMiss = 0;
-        log('\u26a0 J\u00e4tka not found\nRetrying in 5s\u2026', '#f39c12');
+        log(tl('log_jatka_missing'), '#f39c12');
         await sleep(5000);
         const r2 = await book(result.time, bookCfg);
         if (r2.jatka && r2.confirmed) {
@@ -887,7 +973,7 @@
           releaseWakeLock();
           beep();
           launchConfetti();
-          log('\uD83C\uDF89 Ticket booked! Complete payment\u2026', '#2ecc71');
+          log(tl('log_booked'), '#2ecc71');
           setTimeout(() => {
           const w = document.getElementById('pm-widget');
           if (!w) return;
@@ -899,19 +985,19 @@
           w.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99999;background:#0d2a50;color:#fff;font:13px/1.5 system-ui,sans-serif;border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,.6);width:260px;overflow:hidden;';
           w.innerHTML = `<div style="padding:18px 16px;text-align:center">
             <div style="font-size:38px;margin-bottom:8px">&#x1F389;</div>
-            <div style="font-size:15px;font-weight:700;color:#2ecc71;margin-bottom:8px">Pilet saadud!</div>
-            <div style="font-size:11px;opacity:.6;line-height:1.9">${dir} &middot; ${date}<br>${result.time} &middot; ${TICKET_OPTS[ticket]}</div>
+            <div style="font-size:15px;font-weight:700;color:#2ecc71;margin-bottom:8px">${tl('success_title')}</div>
+            <div style="font-size:11px;opacity:.6;line-height:1.9">${dir} &middot; ${date}<br>${result.time} &middot; ${ticketOpts()[ticket]}</div>
           </div>`;
         }, 800);
         } else {
-          log('\u26a0 Booking failed \u2014 resuming search\u2026', '#f39c12');
+          log(tl('log_book_failed'), '#f39c12');
           timer = setInterval(safeTick, intervalSec * 1000);
         }
       } else {
         // Vali button not found even after waiting — ticket likely just got taken
         consecutiveValiMiss++;
         const backoff = consecutiveValiMiss >= 3 ? 30000 : intervalSec * 1000;
-        log(`\u26a0 Vali missing (${consecutiveValiMiss})\u2014ticket gone?\nResuming in ${backoff/1000}s\u2026`, '#f39c12');
+        log(tf('log_vali_gone', consecutiveValiMiss, backoff/1000), '#f39c12');
         await sleep(backoff);
         timer = setInterval(safeTick, intervalSec * 1000);
       }
