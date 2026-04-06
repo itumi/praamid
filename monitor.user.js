@@ -592,7 +592,7 @@
         @keyframes pm-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
         @keyframes pm-wave{0%,60%,100%{transform:scaleY(.25);opacity:.25}30%{transform:scaleY(1);opacity:.75}}
       </style>
-      <div style="max-width:460px;margin:0 auto;padding:16px 16px 40px;min-height:100vh;box-sizing:border-box">
+      <div style="max-width:460px;margin:0 auto;padding:12px 16px 24px;min-height:100vh;box-sizing:border-box">
 
         <div id="pm-cfg">
 
@@ -663,21 +663,24 @@
           </button>
         </div>
 
-        <div id="pm-status" style="display:none;text-align:center;padding-top:16px">
-          <div style="margin-bottom:2px">
-            <span style="font-size:52px;display:inline-block;animation:pm-bob 3s ease-in-out infinite">&#x1F6A2;</span>
+        <div id="pm-status" style="display:none;text-align:center;padding-top:6px">
+          <div style="display:flex;justify-content:flex-end;margin-bottom:4px">
+            <button id="pm-minimize" style="background:none;border:1px solid #2a5298;color:#7fb3ff;border-radius:6px;padding:3px 10px;cursor:pointer;font-size:11px;font-family:inherit;opacity:.7">▼ ${lang === 'et' ? 'Minimeeri' : 'Minimise'}</button>
           </div>
-          <div style="display:flex;justify-content:center;align-items:flex-end;gap:4px;height:28px;margin-bottom:28px">
-            <span style="display:inline-block;width:5px;height:24px;background:#4a8cc4;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.4s 0s ease-in-out infinite"></span>
-            <span style="display:inline-block;width:5px;height:24px;background:#4a8cc4;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.4s .2s ease-in-out infinite"></span>
-            <span style="display:inline-block;width:5px;height:24px;background:#4a8cc4;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.4s .4s ease-in-out infinite"></span>
-            <span style="display:inline-block;width:5px;height:24px;background:#4a8cc4;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.4s .6s ease-in-out infinite"></span>
-            <span style="display:inline-block;width:5px;height:24px;background:#4a8cc4;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.4s .8s ease-in-out infinite"></span>
+          <div style="margin-bottom:0">
+            <span style="font-size:36px;display:inline-block;animation:pm-bob 3s ease-in-out infinite">&#x1F6A2;</span>
           </div>
-          <div id="pm-info" style="font-size:13px;opacity:.65;margin-bottom:16px;line-height:1.8"></div>
-          <div id="pm-log" style="font:14px/1.8 monospace;background:#0d2c5b;border-radius:10px;padding:20px;min-height:80px"></div>
+          <div style="display:flex;justify-content:center;align-items:flex-end;gap:4px;height:20px;margin-bottom:14px">
+            <span style="display:inline-block;width:5px;height:16px;background:#4a8cc4;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.4s 0s ease-in-out infinite"></span>
+            <span style="display:inline-block;width:5px;height:16px;background:#4a8cc4;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.4s .2s ease-in-out infinite"></span>
+            <span style="display:inline-block;width:5px;height:16px;background:#4a8cc4;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.4s .4s ease-in-out infinite"></span>
+            <span style="display:inline-block;width:5px;height:16px;background:#4a8cc4;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.4s .6s ease-in-out infinite"></span>
+            <span style="display:inline-block;width:5px;height:16px;background:#4a8cc4;border-radius:3px;transform-origin:50% 100%;animation:pm-wave 1.4s .8s ease-in-out infinite"></span>
+          </div>
+          <div id="pm-info" style="font-size:13px;opacity:.65;margin-bottom:10px;line-height:1.8"></div>
+          <div id="pm-log" style="font:14px/1.8 monospace;background:#0d2c5b;border-radius:10px;padding:16px;min-height:60px"></div>
           <button id="pm-stop"
-            style="width:100%;margin-top:24px;padding:14px;background:#e74c3c;border:none;border-radius:8px;color:#fff;font:bold 15px system-ui;cursor:pointer">
+            style="width:100%;margin-top:16px;padding:12px;background:#e74c3c;border:none;border-radius:8px;color:#fff;font:bold 15px system-ui;cursor:pointer">
             ${tl('btn_stop')}
           </button>
         </div>
@@ -688,6 +691,20 @@
     document.body.appendChild(w);
     document.getElementById('pm-cover')?.remove();
     document.getElementById('pm-flash-cover')?.remove();
+
+    // Minibar — shown when panel is minimised during a run
+    document.getElementById('pm-minibar')?.remove();
+    const minibar = document.createElement('div');
+    minibar.id = 'pm-minibar';
+    minibar.style.cssText = 'display:none;position:fixed;bottom:0;left:0;right:0;z-index:100000;background:#0a1f45;border-top:1px solid #2a5298;padding:10px 14px;box-shadow:0 -2px 16px rgba(0,0,0,.5);box-sizing:border-box;font-family:system-ui,sans-serif';
+    minibar.innerHTML = `
+      <div style="max-width:460px;margin:0 auto;display:flex;align-items:center;gap:8px">
+        <span style="flex:1;font-size:11px;color:#7fb3ff;opacity:.8" id="pm-mini-info"></span>
+        <button id="pm-mini-reset" style="background:#1a3a6b;border:1px solid #2a5298;color:#fff;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:12px;font-family:inherit;white-space:nowrap">${lang === 'et' ? '↺ Lähtesta' : '↺ Reset'}</button>
+        <a href="https://ko-fi.com/jakrah" target="_blank" rel="noopener" style="background:#ff5e5b;border:none;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:12px;font-family:inherit;color:#fff;text-decoration:none;white-space:nowrap">☕ Tip</a>
+        <button id="pm-mini-expand" style="background:#1a3a6b;border:1px solid #2a5298;color:#7fb3ff;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:13px;font-family:inherit">▲</button>
+      </div>`;
+    document.body.appendChild(minibar);
 
     // Lock body scroll while overlay is covering the page (important for iOS)
     document.documentElement.style.overflow = 'hidden';
@@ -852,10 +869,36 @@
 
       document.getElementById('pm-cfg').style.display = 'none';
       document.getElementById('pm-status').style.display = '';
-      document.getElementById('pm-info').textContent =
-        `${dir} \u00b7 ${date} \u00b7 ${timeFrom}\u2013${timeTo} \u00b7 ${ticketOpts()[ticket]}`;
+      const infoText = `${dir} \u00b7 ${date} \u00b7 ${timeFrom}\u2013${timeTo} \u00b7 ${ticketOpts()[ticket]}`;
+      document.getElementById('pm-info').textContent = infoText;
+      document.getElementById('pm-mini-info').textContent = infoText;
 
       startLoop(dir, date, timeFrom, timeTo, ticket, bookCfg, interval);
+    });
+
+    // ── Minimise / expand ────────────────────────────────────────────────────
+    function minimisePanel() {
+      document.getElementById('pm-widget').style.display = 'none';
+      document.getElementById('pm-minibar').style.display = '';
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+      document.body.style.position = '';
+      document.body.style.width = '';
+    }
+    function expandPanel() {
+      document.getElementById('pm-minibar').style.display = 'none';
+      document.getElementById('pm-widget').style.display = '';
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
+      document.body.style.position = 'fixed';
+      document.body.style.width = '100%';
+    }
+
+    document.getElementById('pm-minimize').addEventListener('click', minimisePanel);
+    document.getElementById('pm-mini-expand').addEventListener('click', expandPanel);
+    document.getElementById('pm-mini-reset').addEventListener('click', () => {
+      expandPanel();
+      document.getElementById('pm-stop').click();
     });
   }
 
@@ -1070,6 +1113,7 @@
       document.removeEventListener('visibilitychange', onVisible);
       document.getElementById('pm-cfg').style.display = '';
       document.getElementById('pm-status').style.display = 'none';
+      document.getElementById('pm-minibar').style.display = 'none';
       log('');
     };
   }

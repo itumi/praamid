@@ -16,7 +16,8 @@ const DEPARTURE_PATH = '/portal/ticket/departure';
 // One shared in-memory cache for all users. CSS/JS/fonts/images are identical
 // for every visitor, so we fetch once from praamid.ee and serve from memory
 // after that. No user data stored — just static files.
-const assetCache = new Map(); // path → { body: Buffer, contentType: string }
+const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+const assetCache = new Map(); // path → { body: Buffer, contentType: string, expiresAt: number }
 const CACHEABLE = /\.(css|js|woff2?|ttf|eot|otf|svg|png|jpe?g|gif|ico|webp)(\?.*)?$/i;
 
 const app = express();
@@ -40,9 +41,12 @@ app.use((req, res, next) => {
   if (req.method !== 'GET') return next();
   const cached = assetCache.get(req.path);
   if (!cached) return next();
+  if (Date.now() > cached.expiresAt) {
+    assetCache.delete(req.path); // expired — let proxy re-fetch
+    return next();
+  }
   res.setHeader('Content-Type', cached.contentType);
   res.setHeader('Cache-Control', 'public, max-age=3600');
-  res.setHeader('X-Asset-Cache', 'hit');
   res.send(cached.body);
 });
 
@@ -111,13 +115,13 @@ app.use(
 
         if (ct.includes('javascript') || ct.includes('text/css') || ct.includes('image/svg')) {
           const text = rewrite(buffer.toString('utf8'));
-          if (cacheable) assetCache.set(req.path, { body: Buffer.from(text), contentType: ct });
+          if (cacheable) assetCache.set(req.path, { body: Buffer.from(text), contentType: ct, expiresAt: Date.now() + CACHE_TTL_MS });
           return text;
         }
 
         // Cache binary assets (fonts, images) as-is
         if (cacheable) {
-          assetCache.set(req.path, { body: buffer, contentType: ct || 'application/octet-stream' });
+          assetCache.set(req.path, { body: buffer, contentType: ct || 'application/octet-stream', expiresAt: Date.now() + CACHE_TTL_MS });
         }
 
         return buffer;
