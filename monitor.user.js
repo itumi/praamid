@@ -155,69 +155,62 @@
   // ── Audio — <video> element trick bypasses iOS hardware mute switch ─────────
   // Safari uses AVAudioSession.Category.playback for <video> (ignores mute switch)
   // but AVAudioSession.Category.ambient for Web Audio API (silenced by mute switch).
-  let beepWavUrl = null;
+  // Key: a single <video> element .play()ed during a user gesture stays "unlocked"
+  // and can be replayed freely from async callbacks — no new gesture needed.
+  let unlockedVideo = null;
 
-  function makeSineWav(freq, durationSec, sampleRate = 11025) {
-    const n = Math.floor(sampleRate * durationSec);
-    const ab = new ArrayBuffer(44 + n);
+  function makeBeepPatternWav() {
+    const freq = 880, beepSec = 0.35, gapSec = 0.2, count = 5, sr = 8000;
+    const beepN = Math.floor(sr * beepSec), gapN = Math.floor(sr * gapSec);
+    const totalN = count * beepN + (count - 1) * gapN;
+    const ab = new ArrayBuffer(44 + totalN);
     const dv = new DataView(ab);
     const ws = (o, x) => { for (let i = 0; i < x.length; i++) dv.setUint8(o + i, x.charCodeAt(i)); };
-    ws(0, 'RIFF'); dv.setUint32(4, 36 + n, true);
+    ws(0, 'RIFF'); dv.setUint32(4, 36 + totalN, true);
     ws(8, 'WAVE'); ws(12, 'fmt ');
     dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
-    dv.setUint32(24, sampleRate, true); dv.setUint32(28, sampleRate, true);
+    dv.setUint32(24, sr, true); dv.setUint32(28, sr, true);
     dv.setUint16(32, 1, true); dv.setUint16(34, 8, true);
-    ws(36, 'data'); dv.setUint32(40, n, true);
-    for (let i = 0; i < n; i++) {
-      const t = i / sampleRate;
-      const env = Math.min(t / 0.02, (durationSec - t) / 0.05, 1);
-      dv.setUint8(44 + i, Math.round((Math.sin(2 * Math.PI * freq * t) * env * 0.85 + 1) * 127.5));
+    ws(36, 'data'); dv.setUint32(40, totalN, true);
+    let pos = 44;
+    for (let b = 0; b < count; b++) {
+      for (let i = 0; i < beepN; i++) {
+        const t = i / sr;
+        const env = Math.min(t / 0.02, (beepSec - t) / 0.05, 1);
+        dv.setUint8(pos++, Math.round((Math.sin(2 * Math.PI * freq * t) * env * 0.85 + 1) * 127.5));
+      }
+      if (b < count - 1) for (let i = 0; i < gapN; i++) dv.setUint8(pos++, 128);
     }
     const bytes = new Uint8Array(ab);
-    let b = ''; for (let i = 0; i < bytes.length; i++) b += String.fromCharCode(bytes[i]);
-    return 'data:audio/wav;base64,' + btoa(b);
+    let str = ''; for (let i = 0; i < bytes.length; i++) str += String.fromCharCode(bytes[i]);
+    return 'data:audio/wav;base64,' + btoa(str);
   }
 
   function unlockAudio() {
-    if (beepWavUrl) return;
+    if (unlockedVideo) return;
     try {
-      beepWavUrl = makeSineWav(880, 0.38);
-      // Play a nearly-silent primer through <video> during the user gesture.
-      // This puts Safari into AVAudioSession.Category.playback mode so that
-      // subsequent <video> audio ignores the hardware mute switch.
-      const primer = document.createElement('video');
-      primer.src = beepWavUrl;
-      primer.setAttribute('playsinline', '');
-      primer.setAttribute('webkit-playsinline', '');
-      primer.volume = 0.001;
-      primer.style.cssText = 'position:absolute;width:1px;height:1px;top:-9999px;left:-9999px';
-      document.body.appendChild(primer);
-      primer.play().catch(() => {}).finally(() => setTimeout(() => primer.remove(), 1500));
+      const wavUrl = makeBeepPatternWav();
+      const v = document.createElement('video');
+      v.src = wavUrl;
+      v.setAttribute('playsinline', '');
+      v.setAttribute('webkit-playsinline', '');
+      v.volume = 0; // completely silent primer — just unlocks the element
+      v.style.cssText = 'position:absolute;width:1px;height:1px;top:-9999px;left:-9999px';
+      document.body.appendChild(v);
+      v.play().catch(() => {});
+      unlockedVideo = v;
     } catch (_) {}
-  }
-
-  function playVideoBeep() {
-    if (!beepWavUrl) return;
-    const v = document.createElement('video');
-    v.src = beepWavUrl;
-    v.setAttribute('playsinline', '');
-    v.setAttribute('webkit-playsinline', '');
-    v.volume = 1;
-    v.style.cssText = 'position:absolute;width:1px;height:1px;top:-9999px;left:-9999px';
-    document.body.appendChild(v);
-    v.play().catch(() => {}).finally(() => setTimeout(() => v.remove(), 2000));
   }
 
   let beepTimer = null;
 
   function playBeepPattern() {
-    // Play 5 beeps via <video> elements (bypasses iOS mute switch)
-    [0, 550, 1100, 1650, 2200].forEach(ms => setTimeout(playVideoBeep, ms));
-    // Also flash screen so the alert is visible regardless of volume
-    const flash = document.createElement('div');
-    flash.style.cssText = 'position:fixed;inset:0;background:#fff;opacity:.35;z-index:2147483646;pointer-events:none;animation:pm-flash .25s ease-out forwards';
-    document.body.appendChild(flash);
-    setTimeout(() => flash.remove(), 300);
+    if (!unlockedVideo) return;
+    try {
+      unlockedVideo.volume = 1;
+      unlockedVideo.currentTime = 0;
+      unlockedVideo.play().catch(() => {});
+    } catch (_) {}
   }
 
   function beep() {
@@ -226,6 +219,7 @@
     const stop = () => {
       clearInterval(beepTimer);
       beepTimer = null;
+      try { unlockedVideo.pause(); } catch (_) {}
       ['click', 'touchstart', 'keydown'].forEach(e => document.removeEventListener(e, stop));
     };
     ['click', 'touchstart', 'keydown'].forEach(e => document.addEventListener(e, stop, { once: true }));
@@ -591,7 +585,6 @@
         #pm-date-input::-webkit-calendar-picker-indicator{opacity:0;position:absolute;top:0;left:0;width:100%;height:100%;cursor:pointer}
         @keyframes pm-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
         @keyframes pm-wave{0%,60%,100%{transform:scaleY(.25);opacity:.25}30%{transform:scaleY(1);opacity:.75}}
-        @keyframes pm-flash{0%{opacity:.35}100%{opacity:0}}
       </style>
       <div style="max-width:460px;margin:0 auto;padding:16px 16px 40px;min-height:100vh;box-sizing:border-box">
 
