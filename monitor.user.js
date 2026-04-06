@@ -37,7 +37,7 @@
     et: {
       lbl_direction: 'Suund',       lbl_date: 'Kuupäev',
       lbl_time: 'Väljumisaeg',      lbl_ticket: 'Pilet',
-      lbl_idcode: 'Isikukood',      lbl_reg: 'Reg. number',
+      lbl_idcode: 'Isikukood',      lbl_reg: 'Auto registreerimisnumber',
       lbl_email: 'E-post',          lbl_phone: 'Telefon',
       btn_start: '&#9654;&nbsp;&nbsp;Alusta otsimist',
       btn_stop:  '&#9632;&nbsp;&nbsp;Peata',
@@ -55,7 +55,7 @@
       log_no_avail:          (n,t,f,to) => `#${n} [${t}]\nVäljumisi ${f}–${to} ei leitud`,
       log_none_avail:        (n,t,c) => `#${n} [${t}]\nKontrollitud ${c} väljumist — kohti pole`,
       log_found:             (time,c) => `🔎 ${time} — ${c} koht(i) saadaval!\nUuendan lehte…`,
-      log_clicking:          'Klikkin Vali…',
+      log_clicking:          'Klikin Vali…',
       log_booked:            '🎉 Pilet broneeritud! Lõpeta makse…',
       log_jatka_uncertain:   '⚠ Jätka klikkis aga ei kinnitanud\nJätkan otsimist…',
       log_jatka_missing:     '⚠ Jätkat ei leitud\nProovin uuesti 5s pärast…',
@@ -68,7 +68,7 @@
     en: {
       lbl_direction: 'Direction',   lbl_date: 'Date',
       lbl_time: 'Departure time',   lbl_ticket: 'Ticket',
-      lbl_idcode: 'ID code',        lbl_reg: 'Reg. number',
+      lbl_idcode: 'ID code',        lbl_reg: 'Car registration number',
       lbl_email: 'Email',           lbl_phone: 'Phone',
       btn_start: '&#9654;&nbsp;&nbsp;Start monitoring',
       btn_stop:  '&#9632;&nbsp;&nbsp;Stop',
@@ -694,10 +694,14 @@
     document.getElementById('pm-flash-cover')?.remove();
 
     // Lock body scroll while overlay is covering the page (important for iOS)
+    // top/left/right are required on iOS — position:fixed alone doesn't fully prevent scroll
     document.documentElement.style.overflow = 'hidden';
     document.documentElement.style.background = '#0a1f45';
     document.body.style.overflow = 'hidden';
     document.body.style.position = 'fixed';
+    document.body.style.top = '0';
+    document.body.style.left = '0';
+    document.body.style.right = '0';
     document.body.style.width = '100%';
     document.body.style.background = '#0a1f45';
 
@@ -710,6 +714,9 @@
         document.documentElement.style.overflow = '';
         document.body.style.overflow = '';
         document.body.style.position = '';
+        document.body.style.top = '';
+        document.body.style.left = '';
+        document.body.style.right = '';
         document.body.style.width = '';
         buildUI();
       });
@@ -989,6 +996,9 @@
           if (!w) return;
           // Restore body scroll so user can interact with the payment page
           document.body.style.position = '';
+          document.body.style.top = '';
+          document.body.style.left = '';
+          document.body.style.right = '';
           document.body.style.overflow = '';
           document.documentElement.style.overflow = '';
           document.body.style.width = '';
@@ -1028,6 +1038,9 @@
           if (!w) return;
           // Restore body scroll so user can interact with the payment page
           document.body.style.position = '';
+          document.body.style.top = '';
+          document.body.style.left = '';
+          document.body.style.right = '';
           document.body.style.overflow = '';
           document.documentElement.style.overflow = '';
           document.body.style.width = '';
