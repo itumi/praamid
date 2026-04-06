@@ -529,7 +529,7 @@
 
   const baseInput = 'width:100%;box-sizing:border-box;background:#1a3a6b;border:1px solid #2a5298;color:#fff;border-radius:5px;padding:5px 8px;font-size:12px;outline:none;font-family:inherit;';
 
-  const mkLabel = (text, errId) => `<div style="font-size:10px;margin:8px 0 3px;text-transform:uppercase;letter-spacing:.5px;display:flex;gap:5px;align-items:baseline"><span style="opacity:.6">${text}</span>${errId ? `<span id="${errId}" style="color:#ff6b6b;font-size:10px;text-transform:none;letter-spacing:0;font-style:italic"></span>` : ''}</div>`;
+  const mkLabel = (text, errId) => `<div style="font-size:10px;margin:5px 0 2px;text-transform:uppercase;letter-spacing:.5px;display:flex;gap:5px;align-items:baseline"><span style="opacity:.6">${text}</span>${errId ? `<span id="${errId}" style="color:#ff6b6b;font-size:10px;text-transform:none;letter-spacing:0;font-style:italic"></span>` : ''}</div>`;
 
   const fieldError = (inputId, msg) => {
     const el = document.getElementById(inputId);
@@ -596,11 +596,11 @@
         @keyframes pm-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
         @keyframes pm-wave{0%,60%,100%{transform:scaleY(.25);opacity:.25}30%{transform:scaleY(1);opacity:.75}}
       </style>
-      <div style="max-width:460px;margin:0 auto;padding:12px 16px 24px;min-height:100vh;box-sizing:border-box">
+      <div style="max-width:460px;margin:0 auto;padding:8px 16px 12px;min-height:100vh;box-sizing:border-box">
 
         <div id="pm-cfg">
 
-          <div style="display:flex;justify-content:space-between;align-items:baseline;margin:8px 0 3px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 2px">
             <span style="font-size:10px;text-transform:uppercase;letter-spacing:.5px;opacity:.6">${tl('lbl_direction')}</span>
             <div style="display:flex;gap:3px">
               <button id="pm-lang-et" style="background:${lang==='et'?'#2a5298':'#132d5e'};border:1px solid #2a5298;color:#fff;border-radius:4px;padding:1px 5px;cursor:pointer;font-size:9px;font-family:inherit;line-height:1.5">ET</button>
@@ -610,7 +610,7 @@
           <div id="pm-directions">
             ${DIRECTIONS.map(d => `
               <button data-dir="${d.code}"
-                style="width:100%;display:flex;align-items:center;background:#132d5e;border:1px solid transparent;border-radius:8px;color:#fff;padding:9px 12px;cursor:pointer;margin-bottom:5px;font-family:inherit">
+                style="width:100%;display:flex;align-items:center;background:#132d5e;border:1px solid transparent;border-radius:8px;color:#fff;padding:7px 12px;cursor:pointer;margin-bottom:4px;font-family:inherit">
                 <span style="flex:1;text-align:left">
                   <span style="display:block;font-size:13px;font-weight:700">${d.from}</span>
                   <span style="display:block;font-size:11px;opacity:.5">${d.fromSub}</span>
@@ -662,7 +662,7 @@
           ${contactFields}
 
           <button id="pm-start"
-            style="width:100%;margin-top:20px;padding:14px;background:#2ecc71;border:none;border-radius:8px;color:#fff;font:bold 15px system-ui;cursor:pointer;letter-spacing:.3px">
+            style="width:100%;margin-top:10px;padding:12px;background:#2ecc71;border:none;border-radius:8px;color:#fff;font:bold 15px system-ui;cursor:pointer;letter-spacing:.3px">
             ${tl('btn_start')}
           </button>
         </div>
