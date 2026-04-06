@@ -194,7 +194,7 @@
       v.src = wavUrl;
       v.setAttribute('playsinline', '');
       v.setAttribute('webkit-playsinline', '');
-      v.volume = 0; // completely silent primer — just unlocks the element
+      v.muted = true; // guaranteed silent primer — just unlocks the element
       v.style.cssText = 'position:absolute;width:1px;height:1px;top:-9999px;left:-9999px';
       document.body.appendChild(v);
       v.play().catch(() => {});
@@ -207,6 +207,7 @@
   function playBeepPattern() {
     if (!unlockedVideo) return;
     try {
+      unlockedVideo.muted = false;
       unlockedVideo.volume = 1;
       unlockedVideo.currentTime = 0;
       unlockedVideo.play().catch(() => {});
