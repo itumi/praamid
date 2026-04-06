@@ -160,9 +160,12 @@
   let unlockedVideo = null;
 
   function makeBeepPatternWav() {
-    const freq = 880, beepSec = 0.35, gapSec = 0.2, count = 5, sr = 8000;
-    const beepN = Math.floor(sr * beepSec), gapN = Math.floor(sr * gapSec);
-    const totalN = count * beepN + (count - 1) * gapN;
+    // Reproduce the original Web Audio API sound exactly:
+    // 880 Hz, gain 0.4 → 0.001 exponential decay over 0.4s, 5 beeps at 0/0.55/1.1/1.65/2.2s
+    const freq = 880, sr = 11025;
+    const beepStarts = [0, 0.55, 1.1, 1.65, 2.2];
+    const beepDur = 0.45, totalDur = 2.65;
+    const totalN = Math.ceil(sr * totalDur);
     const ab = new ArrayBuffer(44 + totalN);
     const dv = new DataView(ab);
     const ws = (o, x) => { for (let i = 0; i < x.length; i++) dv.setUint8(o + i, x.charCodeAt(i)); };
@@ -172,15 +175,17 @@
     dv.setUint32(24, sr, true); dv.setUint32(28, sr, true);
     dv.setUint16(32, 1, true); dv.setUint16(34, 8, true);
     ws(36, 'data'); dv.setUint32(40, totalN, true);
-    let pos = 44;
-    for (let b = 0; b < count; b++) {
+    for (let i = 0; i < totalN; i++) dv.setUint8(44 + i, 128); // silence baseline
+    beepStarts.forEach(startSec => {
+      const s0 = Math.floor(sr * startSec);
+      const beepN = Math.floor(sr * beepDur);
       for (let i = 0; i < beepN; i++) {
         const t = i / sr;
-        const env = Math.min(t / 0.02, (beepSec - t) / 0.05, 1);
-        dv.setUint8(pos++, Math.round((Math.sin(2 * Math.PI * freq * t) * env * 0.85 + 1) * 127.5));
+        // exponentialRampToValueAtTime(0.001, +0.4) from 0.4 — same curve as original
+        const gain = 0.4 * Math.exp(Math.log(0.001 / 0.4) * Math.min(t, 0.4) / 0.4);
+        dv.setUint8(44 + s0 + i, Math.round((Math.sin(2 * Math.PI * freq * t) * gain + 1) * 127.5));
       }
-      if (b < count - 1) for (let i = 0; i < gapN; i++) dv.setUint8(pos++, 128);
-    }
+    });
     const bytes = new Uint8Array(ab);
     let str = ''; for (let i = 0; i < bytes.length; i++) str += String.fromCharCode(bytes[i]);
     return 'data:audio/wav;base64,' + btoa(str);
@@ -811,7 +816,7 @@
       const ticket = 'sv';
       const passengerType = document.getElementById('pm-passenger').value;
       const isikukood = (document.getElementById('pm-isikukood')?.value || '').trim();
-      const interval = 10;
+      const interval = 30;
       const regNr = (document.getElementById('pm-reg')?.value || '').trim();
       const email = (document.getElementById('pm-email')?.value || '').trim();
       const phone = (document.getElementById('pm-phone')?.value || '').trim();

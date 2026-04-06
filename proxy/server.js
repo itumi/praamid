@@ -12,6 +12,13 @@ const PROXY_ORIGIN = (process.env.PROXY_ORIGIN || `http://localhost:${PORT}`).re
 const SCRIPT_PATH = path.join(__dirname, '..', 'monitor.user.js');
 const DEPARTURE_PATH = '/portal/ticket/departure';
 
+// ── Static asset cache ───────────────────────────────────────────────────────
+// One shared in-memory cache for all users. CSS/JS/fonts/images are identical
+// for every visitor, so we fetch once from praamid.ee and serve from memory
+// after that. No user data stored — just static files.
+const assetCache = new Map(); // path → { body: Buffer, contentType: string }
+const CACHEABLE = /\.(css|js|woff2?|ttf|eot|otf|svg|png|jpe?g|gif|ico|webp)(\?.*)?$/i;
+
 const app = express();
 
 // ── Root redirect ────────────────────────────────────────────────────────────
@@ -26,6 +33,17 @@ app.get('/__monitor.js', (req, res) => {
   res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache');
   res.send(script);
+});
+
+// ── Serve cached static assets (before proxy) ────────────────────────────────
+app.use((req, res, next) => {
+  if (req.method !== 'GET') return next();
+  const cached = assetCache.get(req.path);
+  if (!cached) return next();
+  res.setHeader('Content-Type', cached.contentType);
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.setHeader('X-Asset-Cache', 'hit');
+  res.send(cached.body);
 });
 
 // ── URL rewriter ─────────────────────────────────────────────────────────────
@@ -46,8 +64,6 @@ app.use(
         proxyReq.setHeader('Accept-Encoding', 'gzip, deflate');
         proxyReq.removeHeader('x-forwarded-for');
         proxyReq.removeHeader('x-real-ip');
-
-
       },
 
       proxyRes: responseInterceptor(async (buffer, proxyRes, req, res) => {
@@ -91,7 +107,17 @@ app.use(
         }
 
         if (ct.includes('javascript') || ct.includes('text/css')) {
-          return rewrite(buffer.toString('utf8'));
+          const text = rewrite(buffer.toString('utf8'));
+          // Cache after rewriting so URLs already point to proxy origin
+          if (req.method === 'GET' && CACHEABLE.test(req.path) && !assetCache.has(req.path)) {
+            assetCache.set(req.path, { body: Buffer.from(text), contentType: ct });
+          }
+          return text;
+        }
+
+        // Cache binary assets (fonts, images) as-is
+        if (req.method === 'GET' && CACHEABLE.test(req.path) && !assetCache.has(req.path)) {
+          assetCache.set(req.path, { body: buffer, contentType: ct || 'application/octet-stream' });
         }
 
         return buffer;
