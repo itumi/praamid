@@ -106,17 +106,17 @@ app.use(
           return html;
         }
 
-        if (ct.includes('javascript') || ct.includes('text/css')) {
+        const ok = proxyRes.statusCode === 200;
+        const cacheable = ok && req.method === 'GET' && CACHEABLE.test(req.path) && !assetCache.has(req.path);
+
+        if (ct.includes('javascript') || ct.includes('text/css') || ct.includes('image/svg')) {
           const text = rewrite(buffer.toString('utf8'));
-          // Cache after rewriting so URLs already point to proxy origin
-          if (req.method === 'GET' && CACHEABLE.test(req.path) && !assetCache.has(req.path)) {
-            assetCache.set(req.path, { body: Buffer.from(text), contentType: ct });
-          }
+          if (cacheable) assetCache.set(req.path, { body: Buffer.from(text), contentType: ct });
           return text;
         }
 
         // Cache binary assets (fonts, images) as-is
-        if (req.method === 'GET' && CACHEABLE.test(req.path) && !assetCache.has(req.path)) {
+        if (cacheable) {
           assetCache.set(req.path, { body: buffer, contentType: ct || 'application/octet-stream' });
         }
 
