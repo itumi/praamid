@@ -695,9 +695,11 @@
 
     // Lock body scroll while overlay is covering the page (important for iOS)
     document.documentElement.style.overflow = 'hidden';
+    document.documentElement.style.background = '#0a1f45';
     document.body.style.overflow = 'hidden';
     document.body.style.position = 'fixed';
     document.body.style.width = '100%';
+    document.body.style.background = '#0a1f45';
 
     // Language toggle
     ['et', 'en'].forEach(l => {
