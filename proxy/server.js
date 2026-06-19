@@ -36,6 +36,36 @@ app.get('/__monitor.js', (req, res) => {
   res.send(script);
 });
 
+// ── Pay handoff ──────────────────────────────────────────────────────────────
+// Lets a booking made server-side (by server-booker/book.js) be paid on any
+// device. The booker POSTs the just-made booking here; opening /__pay on a phone
+// writes the localStorage the checkout page needs (bookingUid + the email as
+// customerContact) and redirects to checkout. Email is kept out of the URL — it
+// is registered server-side and inlined only into the page served to the user.
+let payHandoff = null; // { uid, email, expiresAt }
+
+app.post('/__register-pay', express.json(), (req, res) => {
+  const { uid, email } = req.body || {};
+  if (!uid || !email) return res.status(400).json({ ok: false, error: 'need uid and email' });
+  payHandoff = { uid, email, expiresAt: Date.now() + 14 * 60 * 1000 };
+  res.json({ ok: true, payUrl: `${PROXY_ORIGIN}/__pay` });
+});
+
+app.get('/__pay', (req, res) => {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  if (!payHandoff || Date.now() > payHandoff.expiresAt) {
+    return res.send('<!doctype html><meta charset="utf-8"><body style="font:16px system-ui;background:#0a1f45;color:#fff;padding:2rem">No booking is waiting to be paid (or it expired). Run the booker first.</body>');
+  }
+  const { uid, email } = payHandoff;
+  res.send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#0a1f45"><script>
+    localStorage.setItem('bookingUid', ${JSON.stringify(uid)});
+    localStorage.setItem('customerContact', ${JSON.stringify(email)});
+    localStorage.setItem('customerContactExpiration', String(Date.now() + 14 * 60 * 1000));
+    localStorage.setItem('cookie-usage-agreed', 'true');
+    location.replace('/portal/ticket/checkout');
+  </script></body>`);
+});
+
 // ── Serve cached static assets (before proxy) ────────────────────────────────
 app.use((req, res, next) => {
   if (req.method !== 'GET') return next();
