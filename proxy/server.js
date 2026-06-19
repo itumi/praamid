@@ -56,6 +56,18 @@ const rewrite = (text) =>
     .replace(/https:\/\/www\.praamid\.ee/g, PROXY_ORIGIN)
     .replace(/https:\/\/praamid\.ee/g, PROXY_ORIGIN);
 
+// ── Auth neutralizer ─────────────────────────────────────────────────────────
+// praamid's Angular app calls keycloak.init({onLoad:"check-sso", ...}) during
+// bootstrap. check-sso validates the page origin and the silent-SSO redirect_uri
+// against praamid's Keycloak allowlist (www.praamid.ee only). Served from this
+// proxy's origin, keycloak.init() rejects, the bootstrapModule() promise rejects,
+// and the whole app fails to render (blank app-root) — which is why no flatpickr
+// or departure list ever appears behind the monitor overlay. Removing onLoad makes
+// init resolve immediately as "not authenticated"; that's fine because booking up
+// to the checkout page needs no login.
+const neutralizeAuth = (text) =>
+  text.replace(/onLoad:"check-sso"/g, 'onLoad:void 0');
+
 // ── Proxy ────────────────────────────────────────────────────────────────────
 app.use(
   createProxyMiddleware({
@@ -114,7 +126,8 @@ app.use(
         const cacheable = ok && req.method === 'GET' && CACHEABLE.test(req.path) && !assetCache.has(req.path);
 
         if (ct.includes('javascript') || ct.includes('text/css') || ct.includes('image/svg')) {
-          const text = rewrite(buffer.toString('utf8'));
+          let text = rewrite(buffer.toString('utf8'));
+          if (ct.includes('javascript')) text = neutralizeAuth(text);
           if (cacheable) assetCache.set(req.path, { body: Buffer.from(text), contentType: ct, expiresAt: Date.now() + CACHE_TTL_MS });
           return text;
         }
