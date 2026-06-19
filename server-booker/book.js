@@ -126,12 +126,6 @@ async function main() {
   }
   console.log('✓ booking is retrievable with the email as the access key.');
 
-  // Apple Pay / Google Pay path: pay on the REAL praamid.ee domain (the only
-  // domain where Apple Pay's merchant validation passes). The booking rides in
-  // the URL hash; the one-time bookmarklet (see server-booker/APPLE-PAY.md)
-  // reads it, writes praamid.ee's localStorage, and opens checkout.
-  const applePayLink = `https://www.praamid.ee/portal/ticket/departure#${uid}|${email}`;
-
   // 5. Register the pay handoff with the proxy so it can be paid on a phone.
   const proxyBase = arg('proxy', 'http://localhost:3000').replace(/\/$/, '');
   try {
@@ -141,20 +135,15 @@ async function main() {
       body: JSON.stringify({ uid, email }),
     });
     if (reg.ok) {
-      const { payUrl, applePayUrl } = await reg.json();
-      console.log('\n  PAY (within ~14 min):');
-      console.log(`   • Apple Pay / Google Pay — open on phone, then tap "Pay praamid" bookmarklet:`);
-      console.log(`       ${applePayUrl || applePayLink}`);
-      console.log(`   • Bank link / card (one tap, no setup):`);
-      console.log(`       ${payUrl}`);
+      const { payUrl } = await reg.json();
+      console.log('\n✓✓ DONE — open this on your phone to pay (within ~14 min):');
+      console.log(`     ${payUrl}`);
     } else {
       console.log(`\n(proxy at ${proxyBase} rejected the handoff: HTTP ${reg.status})`);
-      console.log(`Apple Pay link (open on phone, tap bookmarklet): ${applePayLink}`);
     }
   } catch (_) {
-    console.log(`\n✓ booked. Proxy not reachable at ${proxyBase} for the short pay links.`);
-    console.log(`  Apple Pay: open this on your phone, then tap the "Pay praamid" bookmarklet:`);
-    console.log(`     ${applePayLink}`);
+    console.log(`\n✓ booked. Proxy not reachable at ${proxyBase} to set up the pay link.`);
+    console.log(`  Start the proxy (or pass --proxy <origin>), then open <origin>/__pay to pay.`);
   }
 }
 
