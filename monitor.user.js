@@ -921,14 +921,29 @@
       saveCfg({ ticket, passengerType, isikukood, regNr, email, phone, interval });
       saveTimes(dir, timeFrom, timeTo);
 
-      const bookCfg = { passengerType, isikukood, regNr, email, phone };
-
+      // Arm the server-side watcher (polls + books on the server, so this tab
+      // need not stay open) and hand off to its watch page.
       document.getElementById('pm-cfg').style.display = 'none';
       document.getElementById('pm-status').style.display = '';
-      document.getElementById('pm-info').textContent =
-        `${dir} \u00b7 ${date} \u00b7 ${timeFrom}\u2013${timeTo} \u00b7 ${ticketOpts()[ticket]}`;
+      document.getElementById('pm-info').textContent = `${dir} \u00b7 ${date} \u00b7 ${timeFrom}\u2013${timeTo}`;
+      log(lang === 'et' ? 'K\u00e4ivitan serveris\u2026' : 'Starting on server\u2026');
 
-      startLoop(dir, date, timeFrom, timeTo, ticket, bookCfg, interval);
+      const restoreCfg = () => {
+        document.getElementById('pm-cfg').style.display = '';
+        document.getElementById('pm-status').style.display = 'none';
+      };
+
+      fetch('/__arm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ direction: dir, date, timeFrom, timeTo, email, phone, reg: regNr }),
+      })
+        .then(r => r.json())
+        .then(j => {
+          if (j && j.ok && j.watchUrl) window.location.href = j.watchUrl;
+          else { log((lang === 'et' ? 'Viga: ' : 'Error: ') + ((j && j.error) || 'arm failed'), '#e74c3c'); restoreCfg(); }
+        })
+        .catch(e => { log((lang === 'et' ? '\u00dchenduse viga: ' : 'Connection error: ') + e.message, '#e74c3c'); restoreCfg(); });
     });
   }
 

@@ -4,6 +4,7 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 const { createProxyMiddleware, responseInterceptor } = require('http-proxy-middleware');
+const booker = require('../server-booker/booker');
 
 const TARGET = 'https://www.praamid.ee';
 const PORT = process.env.PORT || 3000;
@@ -59,10 +60,16 @@ app.get('/__pay', (req, res) => {
     `<body style="margin:0;font:16px/1.5 system-ui,sans-serif;background:#0a1f45;color:#fff;display:flex;min-height:100vh;align-items:center;justify-content:center">` +
     `<div style="text-align:center;padding:24px;max-width:360px;width:100%;box-sizing:border-box">${inner}</div></body></html>`;
 
-  if (!payHandoff || Date.now() > payHandoff.expiresAt) {
-    return res.send(wrap('<h2>No booking waiting</h2><p style="opacity:.7">No reservation is ready to pay (or it expired). Run the booker again, then reopen this page.</p>'));
+  // Resolve the booking from a watch job (?job=ID) or the CLI handoff.
+  let booking = null;
+  const job = req.query.job && jobs.get(req.query.job);
+  if (job && job.uid) booking = { uid: job.uid, email: job.email };
+  else if (payHandoff && Date.now() <= payHandoff.expiresAt) booking = payHandoff;
+
+  if (!booking) {
+    return res.send(wrap('<h2>No booking waiting</h2><p style="opacity:.7">No reservation is ready to pay (or it expired).</p>'));
   }
-  const { uid, email } = payHandoff;
+  const { uid, email } = booking;
   res.send(wrap(
     `<div style="font-size:42px">🎫</div>` +
     `<h2 style="margin:.3em 0">Ticket reserved</h2>` +
@@ -87,6 +94,110 @@ app.get('/__pay', (req, res) => {
         .catch(function(){ document.getElementById('info').textContent='Booking '+uid.slice(0,8); });
     </script>`
   ));
+});
+
+// ── Server-side watch jobs ────────────────────────────────────────────────────
+// A user arms a search from the page; the server polls /online/events and books
+// the first car spot that opens, then the status page shows a pay link. The
+// browser tab does not need to stay open. In-memory (lost on restart).
+// Scope: car + full-price (booker.js). Verified for KV.
+const jobs = new Map(); // jobId → { state, direction, date, timeFrom, timeTo, email, phone, reg, checks, uid, time, error, timer, createdAt }
+const POLL_MS = 25 * 1000;
+const JOB_TTL_MS = 6 * 60 * 60 * 1000; // stop searching after 6h
+
+function stopJob(job) { if (job.timer) { clearInterval(job.timer); job.timer = null; } }
+
+async function pollJob(job) {
+  if (job.state !== 'searching') return;
+  // Give up if the departure date has passed or the job is too old.
+  const today = new Date().toISOString().slice(0, 10);
+  if (job.date < today || Date.now() - job.createdAt > JOB_TTL_MS) {
+    job.state = 'expired'; stopJob(job); return;
+  }
+  job.checks++;
+  try {
+    const items = await booker.fetchEvents(job.direction, job.date);
+    const found = booker.findAvailable(items, job.timeFrom, job.timeTo);
+    if (!found) { job.error = null; return; }
+    // Book it.
+    job.state = 'booking'; stopJob(job);
+    const { uid } = await booker.bookItem({ item: found.item, direction: job.direction, email: job.email, phone: job.phone, reg: job.reg });
+    job.uid = uid; job.time = found.time; job.state = 'booked';
+    payHandoff = { uid, email: job.email, expiresAt: Date.now() + 14 * 60 * 1000 }; // also serve plain /__pay
+  } catch (e) {
+    job.error = String(e.message || e);
+    if (job.state === 'booking') { job.state = 'searching'; job.timer = setInterval(() => pollJob(job), POLL_MS); } // booking failed → keep looking
+  }
+}
+
+app.post('/__arm', express.json(), async (req, res) => {
+  const b = req.body || {};
+  const direction = String(b.direction || 'KV').toUpperCase();
+  const date = String(b.date || '');
+  const email = String(b.email || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ ok: false, error: 'need valid date (YYYY-MM-DD) and email' });
+  }
+  const jobId = Math.random().toString(36).slice(2, 10);
+  const job = {
+    id: jobId, state: 'searching', direction, date,
+    timeFrom: String(b.timeFrom || ''), timeTo: String(b.timeTo || ''),
+    email, phone: String(b.phone || ''), reg: String(b.reg || ''),
+    checks: 0, uid: null, time: null, error: null, timer: null, createdAt: Date.now(),
+  };
+  jobs.set(jobId, job);
+  job.timer = setInterval(() => pollJob(job), POLL_MS);
+  pollJob(job); // check immediately
+  res.json({ ok: true, jobId, watchUrl: `${PROXY_ORIGIN}/__watch/${jobId}` });
+});
+
+app.get('/__status/:id', (req, res) => {
+  const job = jobs.get(req.params.id);
+  if (!job) return res.status(404).json({ ok: false, error: 'unknown job' });
+  res.json({
+    ok: true, state: job.state, checks: job.checks, time: job.time,
+    direction: job.direction, date: job.date, error: job.error,
+    payUrl: job.uid ? `${PROXY_ORIGIN}/__pay?job=${job.id}` : null,
+  });
+});
+
+app.get('/__watch/:id', (req, res) => {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  const id = req.params.id;
+  if (!jobs.has(id)) {
+    return res.send('<!doctype html><meta charset="utf-8"><body style="font:16px system-ui;background:#0a1f45;color:#fff;padding:2rem">Unknown or expired search.</body>');
+  }
+  res.send(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Praamid watch</title></head>
+<body style="margin:0;font:16px/1.5 system-ui,sans-serif;background:#0a1f45;color:#fff;display:flex;min-height:100vh;align-items:center;justify-content:center">
+<div style="text-align:center;padding:24px;max-width:380px;width:100%;box-sizing:border-box">
+  <div id="icon" style="font-size:44px">🔎</div>
+  <h2 id="title" style="margin:.3em 0">Searching for a spot…</h2>
+  <p id="sub" style="opacity:.7;min-height:1.4em">Starting…</p>
+  <a id="pay" href="#" style="display:none;width:100%;box-sizing:border-box;padding:16px;font-size:18px;font-weight:700;background:#2ecc71;border:none;border-radius:10px;color:#fff;text-decoration:none">Booking reserved — pay now →</a>
+  <p style="opacity:.45;font-size:13px;margin-top:18px">You can close this and reopen the same link; the search keeps running on the server.</p>
+</div>
+<script>
+  var id=${JSON.stringify(id)};
+  async function tick(){
+    try{
+      var r=await fetch('/__status/'+id); var s=await r.json();
+      if(!s.ok){ document.getElementById('sub').textContent='Search not found.'; return; }
+      if(s.state==='booked'){
+        document.getElementById('icon').textContent='🎫';
+        document.getElementById('title').textContent='Booking reserved!';
+        document.getElementById('sub').textContent=(s.direction||'')+' '+(s.date||'')+(s.time?(' · '+s.time):'');
+        var a=document.getElementById('pay'); a.href=s.payUrl; a.style.display='inline-block';
+        return; // stop polling
+      }
+      if(s.state==='expired'){ document.getElementById('icon').textContent='⌛'; document.getElementById('title').textContent='Search ended'; document.getElementById('sub').textContent='No spot opened in time.'; return; }
+      document.getElementById('sub').textContent='Checked '+s.checks+'×'+(s.error?(' · last error: '+s.error):'')+' — '+(s.direction||'')+' '+(s.date||'');
+      setTimeout(tick, 4000);
+    }catch(e){ setTimeout(tick, 5000); }
+  }
+  tick();
+</script>
+</body></html>`);
 });
 
 // ── Serve cached static assets (before proxy) ────────────────────────────────
