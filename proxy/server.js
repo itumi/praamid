@@ -48,7 +48,19 @@ app.post('/__register-pay', express.json(), (req, res) => {
   const { uid, email } = req.body || {};
   if (!uid || !email) return res.status(400).json({ ok: false, error: 'need uid and email' });
   payHandoff = { uid, email, expiresAt: Date.now() + 14 * 60 * 1000 };
-  res.json({ ok: true, payUrl: `${PROXY_ORIGIN}/__pay` });
+  res.json({ ok: true, payUrl: `${PROXY_ORIGIN}/__pay`, applePayUrl: `${PROXY_ORIGIN}/__applepay` });
+});
+
+// Apple Pay convenience: a fixed URL that redirects to the real praamid.ee with
+// the latest booking in the hash, so you don't have to copy the long link to your
+// phone. Open it, then tap the "Pay praamid" bookmarklet. (See APPLE-PAY.md.)
+app.get('/__applepay', (req, res) => {
+  if (!payHandoff || Date.now() > payHandoff.expiresAt) {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.send('<!doctype html><meta charset="utf-8"><body style="font:16px system-ui;background:#0a1f45;color:#fff;padding:2rem">No booking waiting (or it expired). Run the booker again.</body>');
+  }
+  const { uid, email } = payHandoff;
+  res.redirect(`https://www.praamid.ee/portal/ticket/departure#${uid}|${email}`);
 });
 
 app.get('/__pay', (req, res) => {
