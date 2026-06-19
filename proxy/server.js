@@ -53,17 +53,40 @@ app.post('/__register-pay', express.json(), (req, res) => {
 
 app.get('/__pay', (req, res) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  const wrap = (inner) =>
+    `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Praamid — pay</title></head>` +
+    `<body style="margin:0;font:16px/1.5 system-ui,sans-serif;background:#0a1f45;color:#fff;display:flex;min-height:100vh;align-items:center;justify-content:center">` +
+    `<div style="text-align:center;padding:24px;max-width:360px;width:100%;box-sizing:border-box">${inner}</div></body></html>`;
+
   if (!payHandoff || Date.now() > payHandoff.expiresAt) {
-    return res.send('<!doctype html><meta charset="utf-8"><body style="font:16px system-ui;background:#0a1f45;color:#fff;padding:2rem">No booking is waiting to be paid (or it expired). Run the booker first.</body>');
+    return res.send(wrap('<h2>No booking waiting</h2><p style="opacity:.7">No reservation is ready to pay (or it expired). Run the booker again, then reopen this page.</p>'));
   }
   const { uid, email } = payHandoff;
-  res.send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#0a1f45"><script>
-    localStorage.setItem('bookingUid', ${JSON.stringify(uid)});
-    localStorage.setItem('customerContact', ${JSON.stringify(email)});
-    localStorage.setItem('customerContactExpiration', String(Date.now() + 14 * 60 * 1000));
-    localStorage.setItem('cookie-usage-agreed', 'true');
-    location.replace('/portal/ticket/checkout');
-  </script></body>`);
+  res.send(wrap(
+    `<div style="font-size:42px">🎫</div>` +
+    `<h2 style="margin:.3em 0">Ticket reserved</h2>` +
+    `<p id="info" style="opacity:.75;min-height:1.4em">Loading booking…</p>` +
+    `<button id="go" style="width:100%;padding:16px;font-size:18px;font-weight:700;background:#2ecc71;border:none;border-radius:10px;color:#fff;cursor:pointer">Go to payment →</button>` +
+    `<p style="opacity:.5;font-size:13px;margin-top:16px">The seat is held for a few minutes — pay now.</p>` +
+    `<script>
+      var uid=${JSON.stringify(uid)}, email=${JSON.stringify(email)};
+      document.getElementById('go').addEventListener('click', function(){
+        try{
+          localStorage.setItem('bookingUid', uid);
+          localStorage.setItem('customerContact', email);
+          localStorage.setItem('customerContactExpiration', String(Date.now()+14*60*1000));
+          localStorage.setItem('cookie-usage-agreed','true');
+        }catch(e){}
+        location.href='/portal/ticket/checkout';
+      });
+      fetch('/online/bookings/'+uid,{headers:{'X-Customer-Contact':email,'Accept':'application/json'}})
+        .then(function(r){return r.ok?r.json():null;})
+        .then(function(b){ try{ var ev=b&&b.tickets&&b.tickets[0]&&b.tickets[0].event;
+          document.getElementById('info').textContent = ev ? new Date(ev.dtstart).toLocaleString() : ('Booking '+uid.slice(0,8)); }catch(e){} })
+        .catch(function(){ document.getElementById('info').textContent='Booking '+uid.slice(0,8); });
+    </script>`
+  ));
 });
 
 // ── Serve cached static assets (before proxy) ────────────────────────────────
