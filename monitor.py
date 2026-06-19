@@ -153,7 +153,10 @@ async def cdp_book(ws_url: str, direction: str, date: str, target_time: str) -> 
 
     const fp = document.querySelector('.flatpickr-input');
     if (!fp || !fp._flatpickr) return {{ok: false, step: 'flatpickr_instance_not_found', log}};
-    fp._flatpickr.setDate('{date}', true);
+    // Pass a real Date — setDate(string) parses against the picker's own non-ISO
+    // dateFormat and silently fails, leaving the current date selected.
+    const [dy, dm, dd] = '{date}'.split('-').map(Number);
+    fp._flatpickr.setDate(new Date(dy, dm - 1, dd), true);
     log.push('date set: {date}');
     await new Promise(r => setTimeout(r, 2000));
 

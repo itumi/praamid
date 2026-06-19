@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Praamid.ee Ticket Monitor
 // @namespace    https://praamid.ee/
-// @version      4.5
+// @version      4.6
 // @description  Monitors ferry ticket availability and auto-books when a spot opens
 // @author       jake
 // @match        https://www.praamid.ee/portal/ticket/departure*
@@ -146,7 +146,17 @@
     return new Date().toISOString().split('T')[0];
   }
 
-
+  // Apply a 'YYYY-MM-DD' string to the page's flatpickr. Always pass a real Date:
+  // flatpickr.setDate(string) parses against the instance's configured dateFormat,
+  // which praamid sets to a non-ISO format, so an ISO string silently fails to
+  // apply (the picker keeps its old date). Returns true if a flatpickr was found.
+  function setFlatpickrDate(dateStr) {
+    const fp = document.querySelector('.flatpickr-input')?._flatpickr;
+    if (!fp || !dateStr) return false;
+    const [y, m, d] = dateStr.split('-').map(Number);
+    fp.setDate(new Date(y, m - 1, d), true);
+    return true;
+  }
 
   function changeDirectionOnPage(code) {
     if (getDirection() === code) return;
@@ -368,8 +378,7 @@
 
     // Correct date if flatpickr was reset
     if (getSelectedDate() !== date) {
-      const fp = document.querySelector('.flatpickr-input')?._flatpickr;
-      if (fp) { fp.setDate(date, true); await sleep(400); }
+      if (setFlatpickrDate(date)) await sleep(400);
     }
   }
 
@@ -574,8 +583,7 @@
     if (!pmDate) return;
     const deadline = Date.now() + 6000;
     while (Date.now() < deadline) {
-      const fp = document.querySelector('.flatpickr-input')?._flatpickr;
-      if (fp) { fp.setDate(pmDate, true); return; }
+      if (setFlatpickrDate(pmDate)) return;
       await sleep(150);
     }
   }
@@ -826,8 +834,7 @@
     dateInput.addEventListener('change', () => {
       let val = dateInput.value;
       if (val < today) { val = today; dateInput.value = today; }
-      const fp = document.querySelector('.flatpickr-input')?._flatpickr;
-      if (fp) fp.setDate(val, true);
+      setFlatpickrDate(val);
       updateDateDisplay();
       refresh();
     });
