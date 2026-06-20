@@ -19,6 +19,17 @@ const path = require('path');
 const TARGET = 'https://www.praamid.ee';
 const TEMPLATE = JSON.parse(fs.readFileSync(path.join(__dirname, 'booking-template.json'), 'utf8'));
 
+// Passenger ticket types (pricelist SL). The four UI rows map to these item
+// codes / price categories. Verified against real bookings: R01→REGULAR and
+// R03→RESIDENT (resident discount, requires a registered isikukood in
+// `personCodes`). R02/R04 follow the same shape with their own category.
+const PAX = {
+  taispilet:   { code: 'R01', et: 'Reisija täispilet',        en: 'Full-fare ticket for passenger',          price: 4.3, priceCategory: 'REGULAR'  },
+  sooduspilet: { code: 'R02', et: 'Reisija sooduspilet',      en: 'Discount ticket for passenger',           price: 1.5, priceCategory: 'DISCOUNT' },
+  tasuta:      { code: 'R04', et: 'Reisija tasuta pilet',     en: 'Free ticket for passenger',               price: 0.0, priceCategory: 'FREE'     },
+  pusielanik:  { code: 'R03', et: 'Püsielaniku sooduspilet',  en: 'Discount ticket for permanent resident',  price: 1.5, priceCategory: 'RESIDENT', needsPersonCode: true },
+};
+
 let _directions = null;
 async function getDirection(code) {
   if (!_directions) {
@@ -71,7 +82,7 @@ function toBookingEvent(item) {
   };
 }
 
-async function bookItem({ item, direction, email, phone, reg }) {
+async function bookItem({ item, direction, email, phone, reg, passengerType, personCode }) {
   const dirObj = await getDirection(direction);
   const body = JSON.parse(JSON.stringify(TEMPLATE));
   body.customer.email = email;
@@ -82,6 +93,18 @@ async function bookItem({ item, direction, email, phone, reg }) {
   tk.direction = dirObj;
   tk.directionCode = direction;
   tk.boardingPasses[1].vehicleRegNr = reg || '';
+
+  // Apply the chosen passenger ticket type to the passenger boarding pass (the
+  // template ships as full-fare R01). Without this the server always booked a
+  // regular ticket regardless of what the user picked.
+  const pax = PAX[passengerType] || PAX.taispilet;
+  const pp = tk.boardingPasses[0];
+  pp.item = { code: pax.code, name: pax.et, names: { en: pax.en, et: pax.et, default: pax.et } };
+  pp.priceCategory = { code: pax.priceCategory };
+  pp.itemPrice = pax.price;
+  pp.amount = pax.price;
+  if (pax.needsPersonCode) pp.personCodes = String(personCode || '');
+  else delete pp.personCodes;
 
   const r = await fetch(`${TARGET}/online/bookings`, {
     method: 'POST',
@@ -109,4 +132,4 @@ async function verify(uid, email) {
   return r.ok;
 }
 
-module.exports = { TARGET, getDirection, fetchEvents, findAvailable, bookItem, verify, hhmm };
+module.exports = { TARGET, PAX, getDirection, fetchEvents, findAvailable, bookItem, verify, hhmm };

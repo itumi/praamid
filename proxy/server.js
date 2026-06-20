@@ -121,7 +121,7 @@ async function pollJob(job) {
     if (!found) { job.error = null; return; }
     // Book it.
     job.state = 'booking'; stopJob(job);
-    const { uid } = await booker.bookItem({ item: found.item, direction: job.direction, email: job.email, phone: job.phone, reg: job.reg });
+    const { uid } = await booker.bookItem({ item: found.item, direction: job.direction, email: job.email, phone: job.phone, reg: job.reg, passengerType: job.passengerType, personCode: job.personCode });
     job.uid = uid; job.time = found.time; job.state = 'booked';
     payHandoff = { uid, email: job.email, expiresAt: Date.now() + 14 * 60 * 1000 }; // also serve plain /__pay
   } catch (e) {
@@ -138,11 +138,15 @@ app.post('/__arm', express.json(), async (req, res) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ ok: false, error: 'need valid date (YYYY-MM-DD) and email' });
   }
+  if (String(b.passengerType || '') === 'pusielanik' && !/^\d{11}$/.test(String(b.isikukood || ''))) {
+    return res.status(400).json({ ok: false, error: 'resident discount needs a valid 11-digit isikukood' });
+  }
   const jobId = Math.random().toString(36).slice(2, 10);
   const job = {
     id: jobId, state: 'searching', direction, date,
     timeFrom: String(b.timeFrom || ''), timeTo: String(b.timeTo || ''),
     email, phone: String(b.phone || ''), reg: String(b.reg || ''),
+    passengerType: String(b.passengerType || 'taispilet'), personCode: String(b.isikukood || ''),
     checks: 0, uid: null, time: null, error: null, timer: null, createdAt: Date.now(),
   };
   jobs.set(jobId, job);

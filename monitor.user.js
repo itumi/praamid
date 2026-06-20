@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Praamid.ee Ticket Monitor
 // @namespace    https://praamid.ee/
-// @version      4.6
+// @version      4.7
 // @description  Monitors ferry ticket availability and auto-books when a spot opens
 // @author       jake
 // @match        https://www.praamid.ee/portal/ticket/departure*
@@ -936,7 +936,7 @@
       fetch('/__arm', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ direction: dir, date, timeFrom, timeTo, email, phone, reg: regNr }),
+        body: JSON.stringify({ direction: dir, date, timeFrom, timeTo, email, phone, reg: regNr, passengerType, isikukood }),
       })
         .then(r => r.json())
         .then(j => {
