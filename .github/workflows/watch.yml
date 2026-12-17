@@ -1,0 +1,110 @@
+name: watch
+
+# One run = one watch: polls praamid.ee every ~20 s and books the first car spot
+# in the time window, then pushes a bank-payment link via ntfy. A job may run at
+# most 6 h, so after ~5h40m the run starts a fresh copy of itself (round + 1)
+# and keeps going until a spot is booked or the window's departures have left.
+#
+# Start it from the web page (docs/index.html → GitHub Pages), from the GitHub
+# app ("Run workflow"), or: gh workflow run watch.yml -f date=2026-12-20 -f from=16:00 -f to=18:00
+#
+# Personal details live in repository secrets, never in inputs: the run log of a
+# public repo is public. Inputs (route, date, times) are visible to anyone.
+
+run-name: "${{ inputs.mode == 'watch' && '👀' || '🧪' }} ${{ inputs.direction }} ${{ inputs.date }} ${{ inputs.from || 'first' }}–${{ inputs.to || 'last' }} (${{ inputs.passenger }})${{ inputs.round != '0' && format(' · round {0}', inputs.round) || '' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      direction:
+        description: "Route: KV Kuivastu→Virtsu, VK Virtsu→Kuivastu, RH Rohuküla→Heltermaa, HR Heltermaa→Rohuküla"
+        type: choice
+        options: [KV, VK, RH, HR]
+        default: KV
+      date:
+        description: "Departure date (YYYY-MM-DD)"
+        type: string
+        required: true
+      from:
+        description: "Earliest departure HH:MM (empty = first of the day)"
+        type: string
+        default: ""
+      to:
+        description: "Latest departure HH:MM (empty = last of the day)"
+        type: string
+        default: ""
+      passenger:
+        description: "Driver's ticket"
+        type: choice
+        options: [taispilet, sooduspilet, tasuta, pusielanik]
+        default: taispilet
+      mode:
+        description: "watch = book for real · dry-run = only report · test-notify = send a test push"
+        type: choice
+        options: [watch, dry-run, test-notify]
+        default: watch
+      round:
+        description: "Leave at 0 (used when a long watch restarts itself)"
+        type: string
+        default: "0"
+
+permissions:
+  actions: write   # to restart itself after the 6 h job limit
+  contents: read
+
+# Starting the same watch twice queues the second instead of double-booking.
+concurrency:
+  group: ${{ inputs.mode }}-${{ inputs.direction }}-${{ inputs.date }}-${{ inputs.from }}-${{ inputs.to }}
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: watcher
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Watch and book
+        id: run
+        run: node watcher/watch.js
+        env:
+          DIRECTION: ${{ inputs.direction }}
+          DATE: ${{ inputs.date }}
+          TIME_FROM: ${{ inputs.from }}
+          TIME_TO: ${{ inputs.to }}
+          PASSENGER: ${{ inputs.passenger }}
+          MODE: ${{ inputs.mode }}
+          ROUND: ${{ inputs.round }}
+          MAX_MINUTES: "340"
+          POLL_SECONDS: ${{ vars.POLL_SECONDS || '20' }}
+          PAY_BANK: ${{ vars.PAY_BANK || 'swedbank' }}
+          RETURN_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+          PRAAMID_EMAIL: ${{ secrets.PRAAMID_EMAIL }}
+          PRAAMID_PHONE: ${{ secrets.PRAAMID_PHONE }}
+          PRAAMID_REG: ${{ secrets.PRAAMID_REG }}
+          PRAAMID_ISIKUKOOD: ${{ secrets.PRAAMID_ISIKUKOOD }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+          NTFY_SERVER: ${{ vars.NTFY_SERVER }}
+
+      - name: Continue in a fresh run (6 h job limit)
+        if: steps.run.outputs.result == 'timeout' && inputs.mode == 'watch'
+        run: |
+          gh workflow run watch.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
+            -f direction="$DIRECTION" -f date="$DATE" -f from="$TIME_FROM" -f to="$TIME_TO" \
+            -f passenger="$PASSENGER" -f mode="$MODE" -f round="$(( ROUND + 1 ))"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIRECTION: ${{ inputs.direction }}
+          DATE: ${{ inputs.date }}
+          TIME_FROM: ${{ inputs.from }}
+          TIME_TO: ${{ inputs.to }}
+          PASSENGER: ${{ inputs.passenger }}
+          MODE: ${{ inputs.mode }}
+          ROUND: ${{ inputs.round }}

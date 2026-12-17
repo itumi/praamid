@@ -1,0 +1,167 @@
+'use strict';
+
+/**
+ * praamid.ee API client: plain HTTP, no browser.
+ *
+ *   events     GET  /online/events?direction=KV&departure-date=YYYY-MM-DD   (public)
+ *   book       POST /online/bookings                     → bookingUid
+ *   payment    POST /online/bookings/<uid>/payments  {type:{code:"IB"}}   → paymentId (Location)
+ *              GET  /online/bookings/<uid>/payments/<paymentId>           → paymentNr
+ *   bank link  POST /online/payment-gateway/transactions {paymentNr,bankName,...} → bank URL (Location)
+ *
+ * These are the same calls praamid's own Angular checkout makes (see the
+ * "app-bank-payment" component in its bundle). The booking is held unpaid for
+ * ~14 minutes; the bank URL lets you pay it from any phone without ever opening
+ * praamid.ee.
+ */
+
+const fs = require('fs');
+const path = require('path');
+
+const BASE = 'https://www.praamid.ee';
+const TEMPLATE = JSON.parse(fs.readFileSync(path.join(__dirname, 'booking-template.json'), 'utf8'));
+
+const DIRECTIONS = {
+  KV: 'Kuivastu → Virtsu',
+  VK: 'Virtsu → Kuivastu',
+  RH: 'Rohuküla → Heltermaa',
+  HR: 'Heltermaa → Rohuküla',
+};
+
+// Passenger ticket types (pricelist SL), verified against real bookings.
+// R03 (resident) needs a registered isikukood in `personCodes`.
+const PAX = {
+  taispilet:   { code: 'R01', et: 'Reisija täispilet',       en: 'Full-fare ticket for passenger',         price: 4.3, priceCategory: 'REGULAR' },
+  sooduspilet: { code: 'R02', et: 'Reisija sooduspilet',     en: 'Discount ticket for passenger',          price: 1.5, priceCategory: 'DISCOUNT' },
+  tasuta:      { code: 'R04', et: 'Reisija tasuta pilet',    en: 'Free ticket for passenger',              price: 0.0, priceCategory: 'FREE' },
+  pusielanik:  { code: 'R03', et: 'Püsielaniku sooduspilet', en: 'Discount ticket for permanent resident', price: 1.5, priceCategory: 'RESIDENT', needsPersonCode: true },
+};
+
+const HEADERS = {
+  'Accept': 'application/json, text/plain, */*',
+  'Accept-Language': 'et',
+  'User-Agent': 'Mozilla/5.0 (praamid-watcher; personal use)',
+};
+
+async function http(method, url, { body, headers } = {}) {
+  const r = await fetch(BASE + url, {
+    method,
+    headers: { ...HEADERS, ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers },
+    body: body ? JSON.stringify(body) : undefined,
+    redirect: 'manual',
+    signal: AbortSignal.timeout(20000),
+  });
+  const text = await r.text();
+  let json = null;
+  try { json = text ? JSON.parse(text) : null; } catch (_) {}
+  return { status: r.status, headers: r.headers, text, json };
+}
+
+function fail(what, res) {
+  return new Error(`${what}: HTTP ${res.status} ${res.text.slice(0, 300)}`);
+}
+
+let directionsCache = null;
+async function getDirection(code) {
+  if (!directionsCache) {
+    const res = await http('GET', '/online/directions');
+    if (res.status !== 200) throw fail('directions', res);
+    directionsCache = Array.isArray(res.json) ? res.json : (res.json.items || []);
+  }
+  const dir = directionsCache.find((d) => d.code === code);
+  if (!dir) throw new Error(`unknown direction ${code}`);
+  return dir;
+}
+
+async function fetchEvents(direction, date) {
+  const res = await http('GET', `/online/events?direction=${direction}&departure-date=${date}&time-shift=0`);
+  if (res.status !== 200) throw fail('events', res);
+  return (res.json && res.json.items) || [];
+}
+
+// Local (Estonian) time of day of a departure: the API gives "...T07:20:00.000+0200".
+const hhmm = (item) => String(item.dtstart).slice(11, 16);
+
+function inWindow(item, from, to) {
+  const t = hhmm(item);
+  return (!from || t >= from) && (!to || t <= to);
+}
+
+// The booking's `event` is the events item with datetimes in UTC plus two flags the app adds.
+function toBookingEvent(item) {
+  return {
+    dtstart: new Date(item.dtstart).toISOString(),
+    dtend: new Date(item.dtend).toISOString(),
+    uid: item.uid,
+    pricelist: item.pricelist,
+    transportationType: item.transportationType,
+    ship: item.ship,
+    isNextDay: false,
+    capacities: item.capacities,
+    status: item.status,
+    highPrice: item.highPrice || false,
+  };
+}
+
+/** Reserve car + one passenger on `item`. Returns the bookingUid. */
+async function book({ item, direction, email, phone, reg, passenger, personCode }) {
+  const body = JSON.parse(JSON.stringify(TEMPLATE));
+  const tk = body.tickets[0];
+  body.customer.email = email;
+  tk.customer.email = email;
+  tk.event = toBookingEvent(item);
+  tk.phoneNumber = phone || '';
+  tk.direction = await getDirection(direction);
+  tk.directionCode = direction;
+  tk.boardingPasses[1].vehicleRegNr = (reg || '').toUpperCase().replace(/\s+/g, '');
+
+  const pax = PAX[passenger] || PAX.taispilet;
+  const pp = tk.boardingPasses[0];
+  pp.item = { code: pax.code, name: pax.et, names: { en: pax.en, et: pax.et, default: pax.et } };
+  pp.priceCategory = { code: pax.priceCategory };
+  pp.itemPrice = pax.price;
+  pp.amount = pax.price;
+  if (pax.needsPersonCode) pp.personCodes = String(personCode || '');
+  else delete pp.personCodes;
+
+  const res = await http('POST', '/online/bookings', { body });
+  if (res.status !== 201) throw fail('booking', res);
+  const uid = (res.json && res.json.response) || (res.headers.get('location') || '').split('/').pop();
+  if (!uid) throw new Error('booking: no bookingUid in response');
+  return uid;
+}
+
+async function getBooking(uid, email) {
+  const res = await http('GET', `/online/bookings/${uid}`, { headers: { 'X-Customer-Contact': email } });
+  if (res.status !== 200) throw fail('get booking', res);
+  return res.json;
+}
+
+/** When the unpaid hold runs out (Date), or null if unknown. */
+async function getExpiry(uid, email) {
+  const res = await http('GET', `/online/bookings/${uid}/expiration`, { headers: { 'X-Customer-Contact': email } });
+  if (res.status !== 200 || !res.json || typeof res.json.expiresIn !== 'number') return null;
+  return new Date(Date.now() + res.json.expiresIn);
+}
+
+/** Bank-link payment URL for the booking (e.g. bank = "swedbank", "seb", "lhv"). */
+async function createBankLink({ uid, email, bank = 'swedbank', country = 'ee', returnUrl }) {
+  const hdr = { 'X-Customer-Contact': email };
+  const p = await http('POST', `/online/bookings/${uid}/payments`, { body: { type: { code: 'IB' } }, headers: hdr });
+  if (p.status !== 201 && p.status !== 200) throw fail('create payment', p);
+  const paymentId = (p.headers.get('location') || '').split('/').filter(Boolean).pop();
+  if (!paymentId) throw new Error('create payment: no Location header');
+
+  const g = await http('GET', `/online/bookings/${uid}/payments/${paymentId}`, { headers: hdr });
+  if (g.status !== 200 || !g.json || !g.json.paymentNr) throw fail('get payment', g);
+
+  const t = await http('POST', '/online/payment-gateway/transactions', {
+    body: { paymentNr: g.json.paymentNr, bankName: bank, countryCode: country, appLink: false, returnUrl: returnUrl || BASE },
+    headers: hdr,
+  });
+  const url = t.headers.get('location');
+  if (!url) throw fail('bank transaction', t);
+  return { url, amount: g.json.currencySum ?? g.json.sum ?? null, paymentNr: g.json.paymentNr };
+}
+
+module.exports = { BASE, DIRECTIONS, PAX, fetchEvents, hhmm, inWindow, book, getBooking, getExpiry, createBankLink };

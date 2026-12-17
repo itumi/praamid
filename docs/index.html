@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1f45">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="referrer" content="no-referrer">
+<title>Praamid bot</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛴️</text></svg>">
+<style>
+  :root {
+    --bg: #0a1f45; --card: #13295a; --card2: #1a3470; --line: #2a4a8f;
+    --text: #fff; --muted: #9fb3dd; --green: #5ec76b; --green-bg: #1f3d2a;
+    --red: #ff6b6b; --amber: #ffc857; --radius: 12px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+  main { max-width: 520px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  header h1 { font-size: 20px; margin: 0; flex: 1; }
+  .label { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; display: flex; justify-content: space-between; align-items: center; }
+  button, select, input { font: inherit; color: inherit; }
+  .chip { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; font-size: 13px; cursor: pointer; }
+  .chip.on { background: #2b56b5; }
+  .dirs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .dir { background: var(--card); border: 1.5px solid transparent; border-radius: var(--radius); padding: 10px 12px; text-align: left; cursor: pointer; }
+  .dir b { display: block; font-size: 15px; }
+  .dir span { color: var(--muted); font-size: 13px; }
+  .dir.on { background: var(--green-bg); border-color: var(--green); }
+  .row { display: flex; gap: 8px; align-items: stretch; }
+  .field { background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 46px; width: 100%; }
+  .field:focus { outline: 2px solid #4d7fe6; }
+  .sq { flex: 0 0 52px; background: var(--card2); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 18px; }
+  input[type=date] { text-align: center; color-scheme: dark; }
+  select.field { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 18px) 20px, calc(100% - 13px) 20px; background-size: 5px 5px; background-repeat: no-repeat; }
+  .deps { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+  .dep { background: var(--card); border: 1.5px solid transparent; border-radius: 10px; padding: 8px 6px; text-align: center; cursor: pointer; }
+  .dep b { display: block; font-size: 16px; }
+  .dep small { font-size: 12px; color: var(--green); }
+  .dep.full small { color: var(--red); }
+  .dep.past { opacity: .35; }
+  .dep.sel { border-color: var(--amber); background: #3a3420; }
+  .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .go { width: 100%; margin-top: 20px; padding: 16px; border: 0; border-radius: var(--radius); background: var(--green); color: #fff; font-weight: 700; font-size: 18px; cursor: pointer; }
+  .go:disabled { opacity: .5; }
+  .msg { margin-top: 10px; font-size: 14px; min-height: 1.2em; }
+  .msg.err { color: var(--red); } .msg.ok { color: var(--green); }
+  .runs { display: flex; flex-direction: column; gap: 6px; }
+  .run { background: var(--card); border-radius: 10px; padding: 10px 12px; display: flex; gap: 10px; align-items: center; }
+  .run .t { flex: 1; min-width: 0; }
+  .run .t div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .run .t small { color: var(--muted); }
+  .run a { color: var(--muted); font-size: 13px; }
+  .run button { background: transparent; border: 1px solid var(--red); color: var(--red); border-radius: 8px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 10px; background: var(--muted); }
+  .dot.live { background: var(--green); animation: pulse 1.6s infinite; }
+  .dot.ok { background: var(--green); } .dot.bad { background: var(--red); } .dot.cx { background: #556; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  dialog { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 16px; width: min(480px, calc(100vw - 24px)); padding: 18px; }
+  dialog::backdrop { background: #000a; }
+  dialog p { color: var(--muted); font-size: 14px; }
+  dialog a { color: #8fb4ff; }
+  .btn2 { background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; cursor: pointer; }
+  .empty { color: var(--muted); font-size: 14px; padding: 6px 2px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>⛴️ Praamid bot</h1>
+    <button class="chip" data-lang="et">ET</button>
+    <button class="chip" data-lang="en">EN</button>
+    <button class="chip" id="openSettings" aria-label="Settings">⚙︎</button>
+  </header>
+
+  <div class="label" data-t="direction"></div>
+  <div class="dirs" id="dirs"></div>
+
+  <div class="label" data-t="date"></div>
+  <div class="row">
+    <button class="sq" id="prevDay" aria-label="previous day">◀</button>
+    <input class="field" type="date" id="date">
+    <button class="sq" id="nextDay" aria-label="next day">▶</button>
+  </div>
+
+  <div class="label"><span data-t="departures"></span><span id="updated" style="text-transform:none;letter-spacing:0"></span></div>
+  <div class="deps" id="deps"></div>
+  <p class="hint" data-t="tapHint"></p>
+
+  <div class="label" data-t="window"></div>
+  <div class="row">
+    <select class="field" id="from"></select>
+    <span style="align-self:center;color:var(--muted)">–</span>
+    <select class="field" id="to"></select>
+  </div>
+
+  <div class="label" data-t="ticket"></div>
+  <select class="field" id="passenger"></select>
+
+  <button class="go" id="start"></button>
+  <div class="msg" id="msg"></div>
+
+  <div class="label"><span data-t="watches"></span><button class="chip" id="refreshRuns">↻</button></div>
+  <div class="runs" id="runs"></div>
+</main>
+
+<dialog id="settings">
+  <h3 style="margin-top:0" data-t="settings"></h3>
+  <div class="label" data-t="token"></div>
+  <input class="field" id="token" type="password" autocomplete="off" placeholder="github_pat_…">
+  <p data-t="tokenHelp"></p>
+  <div class="label">Repo</div>
+  <input class="field" id="repo" placeholder="owner/repo">
+  <p data-t="secretsHelp"></p>
+  <div class="row" style="margin-top:12px">
+    <button class="btn2" id="testNotify" data-t="testNotify"></button>
+    <span style="flex:1"></span>
+    <button class="btn2" id="closeSettings" data-t="save"></button>
+  </div>
+  <div class="msg" id="settingsMsg"></div>
+</dialog>
+
+<script>
+'use strict';
+const API = 'https://www.praamid.ee/online/events';
+const DIRS = {
+  KV: ['Kuivastu', 'Virtsu', 'Muhu', 'Mandri'],
+  VK: ['Virtsu', 'Kuivastu', 'Mandri', 'Muhu'],
+  HR: ['Heltermaa', 'Rohuküla', 'Hiiumaa', 'Mandri'],
+  RH: ['Rohuküla', 'Heltermaa', 'Mandri', 'Hiiumaa'],
+};
+const T = {
+  et: {
+    direction: 'Suund', date: 'Kuupäev', departures: 'Väljumised · vabad autokohad', window: 'Sobivad väljumised',
+    ticket: 'Juhi pilet', start: '▶ Alusta jälgimist', starting: 'Käivitan…', watches: 'Jälgimised',
+    tapHint: 'Puuduta väljumist, et valida see. Teine puudutus laiendab vahemikku.',
+    any: 'ükskõik', first: 'esimene', last: 'viimane', full: 'täis', spots: 'kohta', past: 'läinud',
+    taispilet: 'Täispilet', sooduspilet: 'Sooduspilet', tasuta: 'Tasuta', pusielanik: 'Püsielanik',
+    started: '✓ Jälgimine käivitatud. Saad teavituse, kui koht on broneeritud.', noToken: 'Lisa seadetes GitHubi token (⚙︎).',
+    noRuns: 'Aktiivseid jälgimisi pole.', cancel: 'Tühista', logs: 'logi', searching: 'otsib', queued: 'järjekorras',
+    success: 'lõpetatud', failure: 'viga', cancelled: 'tühistatud', settings: 'Seaded', token: 'GitHubi token',
+    tokenHelp: 'Fine-grained token ainult selle repo jaoks, õigus "Actions: Read and write". Hoitakse ainult selles brauseris.',
+    secretsHelp: 'Isikuandmed (e-post, telefon, numbrimärk, isikukood) ja ntfy teema on repo Secrets all, mitte siin. Vaata README.',
+    testNotify: '🔔 Testi teavitust', save: 'Salvesta', testSent: 'Test käivitatud, teavitus tuleb ~30 s pärast.',
+    loadErr: 'praamid.ee ei vasta', none: 'Sel päeval väljumisi pole.', updated: 'uuendatud',
+  },
+  en: {
+    direction: 'Direction', date: 'Date', departures: 'Departures · free car spots', window: 'Acceptable departures',
+    ticket: "Driver's ticket", start: '▶ Start watching', starting: 'Starting…', watches: 'Watches',
+    tapHint: 'Tap a departure to pick it. A second tap extends the range.',
+    any: 'any', first: 'first', last: 'last', full: 'full', spots: 'spots', past: 'gone',
+    taispilet: 'Full price', sooduspilet: 'Discount', tasuta: 'Free', pusielanik: 'Resident',
+    started: '✓ Watch started. You will get a push when a spot is booked.', noToken: 'Add a GitHub token in settings (⚙︎).',
+    noRuns: 'No active watches.', cancel: 'Cancel', logs: 'log', searching: 'searching', queued: 'queued',
+    success: 'finished', failure: 'failed', cancelled: 'cancelled', settings: 'Settings', token: 'GitHub token',
+    tokenHelp: 'A fine-grained token for this repo only, with "Actions: Read and write". Stored only in this browser.',
+    secretsHelp: 'Personal details (email, phone, plate, isikukood) and the ntfy topic are repo Secrets, not here. See the README.',
+    testNotify: '🔔 Test notification', save: 'Save', testSent: 'Test started; the push should arrive in ~30 s.',
+    loadErr: 'praamid.ee is not answering', none: 'No departures on this day.', updated: 'updated',
+  },
+};
+
+// ── state ───────────────────────────────────────────────────────────────────
+const LS = 'praamid_bot_v2';
+const guessRepo = () => {
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/);
+  const p = location.pathname.split('/').filter(Boolean)[0];
+  return m && p ? `${m[1]}/${p}` : 'itumi/praamid_bot';
+};
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Tallinn' }).format(new Date());
+const S = Object.assign({ lang: 'et', direction: 'KV', date: today(), from: '', to: '', passenger: 'taispilet', token: '', repo: guessRepo() },
+  JSON.parse(localStorage.getItem(LS) || '{}'));
+if (S.date < today()) S.date = today();
+const save = () => localStorage.setItem(LS, JSON.stringify(S));
+let events = [];
+
+const $ = (id) => document.getElementById(id);
+const t = (k) => (T[S.lang] && T[S.lang][k]) || T.en[k] || k;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hhmm = (e) => String(e.dtstart).slice(11, 16);
+const msg = (el, text, cls = '') => { el.textContent = text; el.className = 'msg ' + cls; };
+
+// ── rendering ───────────────────────────────────────────────────────────────
+function renderStatic() {
+  document.documentElement.lang = S.lang;
+  document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+  document.querySelectorAll('[data-lang]').forEach((b) => b.classList.toggle('on', b.dataset.lang === S.lang));
+  $('start').textContent = t('start');
+  $('dirs').innerHTML = Object.entries(DIRS).map(([code, [a, b]]) =>
+    `<button class="dir ${code === S.direction ? 'on' : ''}" data-dir="${code}"><b>${a} → ${b}</b><span>${code}</span></button>`).join('');
+  $('passenger').innerHTML = ['taispilet', 'sooduspilet', 'tasuta', 'pusielanik']
+    .map((p) => `<option value="${p}" ${p === S.passenger ? 'selected' : ''}>${t(p)}</option>`).join('');
+  $('date').value = S.date;
+  $('date').min = today();
+  renderEvents();
+}
+
+function renderEvents() {
+  const now = Date.now();
+  const times = events.map(hhmm);
+  const opts = (sel, emptyLabel) => `<option value="">${emptyLabel}</option>` +
+    [...new Set([...times, sel].filter(Boolean))].sort().map((x) => `<option ${x === sel ? 'selected' : ''}>${x}</option>`).join('');
+  $('from').innerHTML = opts(S.from, t('first'));
+  $('to').innerHTML = opts(S.to, t('last'));
+  if (!events.length) { $('deps').innerHTML = `<div class="empty">${t('none')}</div>`; return; }
+  $('deps').innerHTML = events.map((e) => {
+    const time = hhmm(e), sv = e.capacities ? e.capacities.sv : 0;
+    const past = new Date(e.dtstart).getTime() < now;
+    const sel = (!S.from || time >= S.from) && (!S.to || time <= S.to) && (S.from || S.to);
+    return `<button class="dep ${sv > 0 ? '' : 'full'} ${past ? 'past' : ''} ${sel ? 'sel' : ''}" data-time="${time}">
+      <b>${time}</b><small>${past ? t('past') : sv > 0 ? `${sv} ${t('spots')}` : t('full')}</small></button>`;
+  }).join('');
+}
+
+async function loadEvents() {
+  try {
+    const r = await fetch(`${API}?direction=${S.direction}&departure-date=${S.date}&time-shift=0`);
+    if (!r.ok) throw new Error(r.status);
+    events = ((await r.json()).items || []).sort((a, b) => a.dtstart.localeCompare(b.dtstart));
+    $('updated').textContent = `${t('updated')} ${new Date().toLocaleTimeString(S.lang === 'et' ? 'et-EE' : 'en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+  } catch (e) {
+    events = [];
+    $('updated').textContent = t('loadErr');
+  }
+  renderEvents();
+}
+
+// ── GitHub Actions ──────────────────────────────────────────────────────────
+async function gh(path, opts = {}) {
+  const headers = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+  if (S.token) headers.Authorization = `Bearer ${S.token}`;
+  if (opts.body) headers['Content-Type'] = 'application/json';
+  const r = await fetch(`https://api.github.com/repos/${S.repo}${path}`, { ...opts, headers });
+  if (!r.ok) {
+    let detail = '';
+    try { detail = (await r.json()).message; } catch (_) {}
+    throw new Error(`GitHub ${r.status}${detail ? ': ' + detail : ''}`);
+  }
+  return r.status === 204 ? null : r.json();
+}
+
+async function dispatch(inputs) {
+  if (!S.token) throw new Error(t('noToken'));
+  const repo = await gh('');
+  await gh('/actions/workflows/watch.yml/dispatches', {
+    method: 'POST', body: JSON.stringify({ ref: repo.default_branch || 'main', inputs }),
+  });
+}
+
+async function loadRuns() {
+  let runs;
+  try {
+    runs = (await gh('/actions/workflows/watch.yml/runs?per_page=12')).workflow_runs || [];
+  } catch (e) {
+    $('runs').innerHTML = `<div class="empty">${esc(e.message)}</div>`;
+    return;
+  }
+  const active = runs.filter((r) => r.status !== 'completed');
+  const recent = runs.filter((r) => r.status === 'completed').slice(0, 4);
+  const row = (r) => {
+    const live = r.status !== 'completed';
+    const state = live ? (r.status === 'in_progress' ? 'searching' : 'queued') : (r.conclusion || 'success');
+    const dot = live ? 'live' : r.conclusion === 'success' ? 'ok' : r.conclusion === 'cancelled' ? 'cx' : 'bad';
+    const when = new Date(r.run_started_at || r.created_at).toLocaleString(S.lang === 'et' ? 'et-EE' : 'en-GB', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return `<div class="run"><span class="dot ${dot}"></span><div class="t"><div>${esc(r.display_title)}</div>
+      <small>${t(state)} · ${when} · <a href="${esc(r.html_url)}" target="_blank" rel="noopener">${t('logs')}</a></small></div>
+      ${live && S.token ? `<button data-cancel="${r.id}">${t('cancel')}</button>` : ''}</div>`;
+  };
+  $('runs').innerHTML = (active.length ? active.map(row).join('') : `<div class="empty">${t('noRuns')}</div>`) + recent.map(row).join('');
+}
+
+// ── events ──────────────────────────────────────────────────────────────────
+document.addEventListener('click', async (ev) => {
+  const el = ev.target.closest('button');
+  if (!el) return;
+  if (el.dataset.lang) { S.lang = el.dataset.lang; save(); renderStatic(); loadRuns(); }
+  else if (el.dataset.dir) { S.direction = el.dataset.dir; S.from = S.to = ''; save(); renderStatic(); loadEvents(); }
+  else if (el.dataset.time) {
+    const x = el.dataset.time;
+    if (S.from && S.from === S.to && x !== S.from) { if (x < S.from) S.from = x; else S.to = x; }
+    else if (S.from === x && S.to === x) { S.from = S.to = ''; }
+    else { S.from = S.to = x; }
+    save(); renderEvents();
+  }
+  else if (el.dataset.cancel) {
+    el.disabled = true;
+    try { await gh(`/actions/runs/${el.dataset.cancel}/cancel`, { method: 'POST' }); } catch (e) { msg($('msg'), e.message, 'err'); }
+    setTimeout(loadRuns, 2500);
+  }
+});
+
+const shiftDay = (n) => {
+  const d = new Date(S.date + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n);
+  const next = d.toISOString().slice(0, 10);
+  if (next < today()) return;
+  S.date = next; S.from = S.to = ''; save(); $('date').value = S.date; loadEvents();
+};
+$('prevDay').onclick = () => shiftDay(-1);
+$('nextDay').onclick = () => shiftDay(1);
+$('date').onchange = (e) => { if (e.target.value) { S.date = e.target.value; S.from = S.to = ''; save(); loadEvents(); } };
+$('from').onchange = (e) => { S.from = e.target.value; save(); renderEvents(); };
+$('to').onchange = (e) => { S.to = e.target.value; save(); renderEvents(); };
+$('passenger').onchange = (e) => { S.passenger = e.target.value; save(); };
+
+$('start').onclick = async () => {
+  const btn = $('start');
+  btn.disabled = true; btn.textContent = t('starting'); msg($('msg'), '');
+  try {
+    await dispatch({ direction: S.direction, date: S.date, from: S.from, to: S.to, passenger: S.passenger, mode: 'watch', round: '0' });
+    msg($('msg'), t('started'), 'ok');
+    setTimeout(loadRuns, 3000); setTimeout(loadRuns, 9000);
+  } catch (e) {
+    msg($('msg'), e.message, 'err');
+    if (!S.token) $('settings').showModal();
+  } finally {
+    btn.disabled = false; btn.textContent = t('start');
+  }
+};
+
+$('openSettings').onclick = () => { $('token').value = S.token; $('repo').value = S.repo; $('settings').showModal(); };
+$('closeSettings').onclick = () => {
+  S.token = $('token').value.trim(); S.repo = $('repo').value.trim() || guessRepo(); save();
+  $('settings').close(); loadRuns();
+};
+$('testNotify').onclick = async () => {
+  S.token = $('token').value.trim(); S.repo = $('repo').value.trim() || guessRepo(); save();
+  try {
+    await dispatch({ direction: S.direction, date: today(), from: '', to: '', passenger: S.passenger, mode: 'test-notify', round: '0' });
+    msg($('settingsMsg'), t('testSent'), 'ok');
+  } catch (e) { msg($('settingsMsg'), e.message, 'err'); }
+};
+
+renderStatic();
+loadEvents();
+loadRuns();
+setInterval(() => { if (!document.hidden) loadEvents(); }, 30000);
+setInterval(() => { if (!document.hidden) loadRuns(); }, 45000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadEvents(); loadRuns(); } });
+</script>
+</body>
+</html>

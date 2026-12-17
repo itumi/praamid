@@ -1,0 +1,147 @@
+{
+  "tickets": [
+    {
+      "boardingPasses": [
+        {
+          "capacityUnit": {
+            "code": "P",
+            "name": "Reisija",
+            "names": {
+              "en": "Passenger",
+              "et": "Reisija",
+              "ru": "Пассажир",
+              "default": "Reisija"
+            },
+            "type": {
+              "code": "PASSENGER"
+            },
+            "useAsVehicleInCp": true,
+            "measurementUnit": {
+              "code": "pcs",
+              "name": "Passenger",
+              "names": {
+                "en": "Passenger",
+                "et": "Reisijad",
+                "default": "Passenger"
+              }
+            },
+            "trailer": false,
+            "vehicle": false,
+            "description": "core.item-alias.R01-meta"
+          },
+          "quantity": 1,
+          "item": {
+            "code": "R01",
+            "name": "Reisija täispilet",
+            "names": {
+              "en": "Full-fare ticket for passenger",
+              "et": "Reisija täispilet",
+              "default": "Reisija täispilet"
+            }
+          },
+          "priceCategory": {
+            "code": "REGULAR"
+          },
+          "itemPrice": 4.3,
+          "dci": "D",
+          "amount": 4.3,
+          "vehicleRegNr": ""
+        },
+        {
+          "capacityUnit": {
+            "code": "M1",
+            "name": "Sõiduauto (M1)",
+            "names": {
+              "en": "Passenger car (M1)",
+              "et": "Sõiduauto (M1)",
+              "ru": "Легковой автомобиль",
+              "default": "Sõiduauto (M1)"
+            },
+            "type": {
+              "code": "PERSONAL_CAR"
+            },
+            "useAsVehicleInCp": true,
+            "measurementUnit": {
+              "code": "sv",
+              "name": "Passenger",
+              "names": {
+                "en": "Small vehicles",
+                "et": "Väiksed sõidukid",
+                "default": "Passenger"
+              }
+            },
+            "trailer": false,
+            "vehicle": true
+          },
+          "quantity": 1,
+          "item": {
+            "code": "S06",
+            "name": "Sõiduauto",
+            "names": {
+              "en": "Passenger car",
+              "et": "Sõiduauto",
+              "default": "Sõiduauto"
+            }
+          },
+          "itemPrice": 12,
+          "vehicleRegNr": "__REGNR__",
+          "vehicleCountry": {
+            "code": "EST",
+            "names": {
+              "en": "Estonia",
+              "et": "Eesti"
+            }
+          },
+          "dci": "D"
+        }
+      ],
+      "services": [],
+      "attachments": [],
+      "customer": {
+        "email": "__EMAIL__"
+      },
+      "direction": {
+        "code": "KV",
+        "name": "Kuivastu-Virtsu",
+        "names": {
+          "en": "Kuivastu-Virtsu",
+          "et": "Kuivastu-Virtsu",
+          "default": "Kuivastu-Virtsu"
+        },
+        "fromPort": {
+          "code": "K",
+          "name": "Kuivastu",
+          "names": {
+            "en": "Kuivastu",
+            "et": "Kuivastu",
+            "default": "Kuivastu"
+          }
+        },
+        "toPort": {
+          "code": "V",
+          "name": "Virtsu",
+          "names": {
+            "en": "Virtsu",
+            "et": "Virtsu",
+            "default": "Virtsu"
+          }
+        },
+        "reverseDirection": {
+          "code": "VK"
+        }
+      },
+      "directionCode": "KV",
+      "event": "__EVENT__",
+      "pricelist": {
+        "code": "SL"
+      },
+      "phoneNumber": "__PHONE__",
+      "pos": {
+        "code": "CP"
+      }
+    }
+  ],
+  "customer": {
+    "email": "__EMAIL__"
+  }
+}
