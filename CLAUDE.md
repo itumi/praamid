@@ -57,7 +57,12 @@ There are no tests, linters, or build step.
   `POST /online/payment-gateway/transactions {paymentNr, bankName, countryCode:"ee", appLink:false, returnUrl}`
   → `Location` = bank URL `…open-banking.html?method=EE_LUMINOR_PIS&trx=<id>`. The same `trx` works with any
   bank's `url` from `GET /online/payment-gateway/methods` (one payment, several bank buttons).
-- Passenger ticket codes: R01 full, R02 discount, R04 free, R03 resident (needs `personCodes` = isikukood).
+- Passenger ticket codes: R01 full, R03 resident (needs `personCodes` = isikukood). Plain R02 (discount) and
+  R04 (free) are `DEPRECATED_ITEM_CODES` in praamid's bundle and get rejected: use the reason codes R02-1 pupil,
+  R02-2 student ≤26, R02-3 over 65, R02-4 companion of a severely disabled person, R02-7 local company driver,
+  R04-3 profoundly disabled person, etc.
+- Prices differ per route: `GET /online/prices?pricelist=SL|HL&date=YYYY-MM-DD` → `items[]` of `{amount, item}`;
+  each event names its `pricelist`. `book()` takes item names and prices (car S06 too) from there.
 - POST endpoints have no CORS preflight support (OPTIONS → 405), so booking can't run in the browser.
 - Card / Apple Pay / Google Pay can't be offered off praamid.ee (tried 2026-12): praamid uses the maksekeskus
   Checkout widget, whose card iframe (`cc.maksekeskus.ee`) sends `frame-ancestors payment.maksekeskus.ee

@@ -28,14 +28,32 @@ const DIRECTIONS = {
   HR: 'Heltermaa → Rohuküla',
 };
 
-// Passenger ticket types (pricelist SL), verified against real bookings.
-// R03 (resident) needs a registered isikukood in `personCodes`.
+// Driver ticket types. praamid lists the plain R02/R04 codes as DEPRECATED_ITEM_CODES: a discount or
+// free ticket must name its reason (R02-n / R04-n, from GET /online/prices). Names and prices here are
+// only a fallback: book() takes them from the live price list of the departure (SL Saaremaa, HL Hiiumaa).
+// R03 (resident) needs a registered isikukood in `personCodes`; the other reasons are checked at boarding.
 const PAX = {
-  taispilet:   { code: 'R01', et: 'Reisija täispilet',       en: 'Full-fare ticket for passenger',         price: 4.3, priceCategory: 'REGULAR' },
-  sooduspilet: { code: 'R02', et: 'Reisija sooduspilet',     en: 'Discount ticket for passenger',          price: 1.5, priceCategory: 'DISCOUNT' },
-  tasuta:      { code: 'R04', et: 'Reisija tasuta pilet',    en: 'Free ticket for passenger',              price: 0.0, priceCategory: 'FREE' },
-  pusielanik:  { code: 'R03', et: 'Püsielaniku sooduspilet', en: 'Discount ticket for permanent resident', price: 1.5, priceCategory: 'RESIDENT', needsPersonCode: true },
+  taispilet:      { code: 'R01',   et: 'Reisija täispilet',              en: 'Full-fare ticket for passenger',                   price: 4.3, priceCategory: 'REGULAR' },
+  pusielanik:     { code: 'R03',   et: 'Püsielaniku sooduspilet',        en: 'Discount ticket for permanent resident',           price: 1.5, priceCategory: 'RESIDENT', needsPersonCode: true },
+  opilane:        { code: 'R02-1', et: 'Õpilane',                        en: 'Pupil',                                            price: 1.5, priceCategory: 'DISCOUNT' },
+  uliopilane:     { code: 'R02-2', et: 'Üliõpilane vanuses kuni 26 aastat', en: 'Student up to and including 26 years of age',   price: 1.5, priceCategory: 'DISCOUNT' },
+  eakas:          { code: 'R02-3', et: 'Üle 65-aastane isik',            en: 'Person over 65 years of age',                      price: 1.5, priceCategory: 'DISCOUNT' },
+  saatja:         { code: 'R02-4', et: 'Sügava puudega isiku saatja',    en: 'Accompanying a person with severe disability',     price: 1.5, priceCategory: 'DISCOUNT' },
+  ettevotte_juht: { code: 'R02-7', et: 'Saare ettevõtte sõiduki juht',   en: 'Local company driver',                             price: 1.5, priceCategory: 'DISCOUNT' },
+  sugav_puue:     { code: 'R04-3', et: 'Sügava puudega isik',            en: 'Person with a profound disability',                price: 0.0, priceCategory: 'FREE' },
 };
+
+// Live prices per price list + date: Map item code → {amount, item}.
+const priceCache = new Map();
+async function getPrices(pricelist, date) {
+  const key = pricelist + ' ' + date;
+  if (!priceCache.has(key)) {
+    const res = await http('GET', `/online/prices?pricelist=${encodeURIComponent(pricelist)}&date=${date}`);
+    if (res.status !== 200 || !res.json || !Array.isArray(res.json.items)) throw fail('prices', res);
+    priceCache.set(key, new Map(res.json.items.map((p) => [p.item.code, p])));
+  }
+  return priceCache.get(key);
+}
 
 const HEADERS = {
   'Accept': 'application/json, text/plain, */*',
@@ -115,12 +133,25 @@ async function book({ item, direction, email, phone, reg, passenger, personCode 
   tk.directionCode = direction;
   tk.boardingPasses[1].vehicleRegNr = (reg || '').toUpperCase().replace(/\s+/g, '');
 
-  const pax = PAX[passenger] || PAX.taispilet;
+  const pricelist = (item.pricelist && item.pricelist.code) || 'SL';
+  tk.pricelist = { code: pricelist };
+  let prices = null;
+  try { prices = await getPrices(pricelist, String(item.dtstart).slice(0, 10)); }
+  catch (e) { console.log(`! live prices unavailable, using built-in ones: ${e.message.slice(0, 120)}`); }
+
+  const pax = PAX[passenger];
+  if (!pax) throw new Error(`unknown ticket type "${passenger}"`);
+  const live = prices && prices.get(pax.code);
+  if (prices && !live) throw new Error(`ticket type ${pax.code} is not sold on price list ${pricelist}`);
   const pp = tk.boardingPasses[0];
-  pp.item = { code: pax.code, name: pax.et, names: { en: pax.en, et: pax.et, default: pax.et } };
+  pp.item = live ? live.item : { code: pax.code, name: pax.et, names: { en: pax.en, et: pax.et, default: pax.et } };
   pp.priceCategory = { code: pax.priceCategory };
-  pp.itemPrice = pax.price;
-  pp.amount = pax.price;
+  pp.itemPrice = live ? live.amount : pax.price;
+  pp.amount = pp.itemPrice;
+
+  const car = tk.boardingPasses[1];
+  const carLive = prices && prices.get(car.item.code);
+  if (carLive) { car.item = carLive.item; car.itemPrice = carLive.amount; }
   if (pax.needsPersonCode) pp.personCodes = String(personCode || '');
   else delete pp.personCodes;
 
@@ -189,4 +220,4 @@ async function createBankLink({ uid, email, bank = 'swedbank', country = 'ee', r
   return { url, amount: g.json.currencySum ?? g.json.sum ?? null, paymentNr: g.json.paymentNr };
 }
 
-module.exports = { BASE, DIRECTIONS, PAX, fetchEvents, hhmm, inWindow, book, getBooking, getExpiry, getBanks, createBankLink, createBankLinks };
+module.exports = { BASE, DIRECTIONS, PAX, getPrices, fetchEvents, hhmm, inWindow, book, getBooking, getExpiry, getBanks, createBankLink, createBankLinks };

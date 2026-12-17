@@ -14,7 +14,7 @@
  *   --date       DATE        YYYY-MM-DD
  *   --from       TIME_FROM   HH:MM (optional, inclusive)
  *   --to         TIME_TO     HH:MM (optional, inclusive)
- *   --passenger  PASSENGER   taispilet | sooduspilet | tasuta | pusielanik
+ *   --passenger  PASSENGER   taispilet | pusielanik | opilane | uliopilane | eakas | saatja | ettevotte_juht | sugav_puue
  *   --mode       MODE        watch (default) | dry-run (find, don't book) | test-notify
  *   --round      ROUND       0 for a fresh watch; >0 when Actions restarted it
  *   --profile    PROFILE     encrypted per-person details from the page (needs PROFILE_PRIVATE_KEY)

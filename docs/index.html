@@ -215,7 +215,9 @@ const T = {
     ticket: 'Juhi pilet', start: '▶ Alusta jälgimist', starting: 'Käivitan…', watches: 'Jälgimised',
     tapHint: 'Puuduta väljumist, et valida see. Teine puudutus laiendab vahemikku.',
     first: 'esimene', last: 'viimane', full: 'täis', spots: 'kohta', past: 'läinud',
-    taispilet: 'Täispilet', sooduspilet: 'Sooduspilet', tasuta: 'Tasuta', pusielanik: 'Püsielanik',
+    taispilet: 'Täispilet', pusielanik: 'Püsielanik', discountGroup: 'Sooduspilet', freeGroup: 'Tasuta',
+    opilane: 'Õpilane', uliopilane: 'Üliõpilane (kuni 26)', eakas: 'Üle 65-aastane', saatja: 'Sügava puudega isiku saatja',
+    ettevotte_juht: 'Saare ettevõtte sõiduki juht', sugav_puue: 'Sügava puudega isik',
     started: '✓ Jälgimine käivitatud. Saad teavituse, kui koht on broneeritud.',
     noRuns: 'Aktiivseid jälgimisi pole.', cancel: 'Tühista', logs: 'logi', searching: 'otsib', queued: 'järjekorras',
     success: 'lõpetatud', failure: 'viga', cancelled: 'tühistatud', settings: 'Seaded', password: 'Pere parool', unlock: 'Ava', unlocked: '✓ Selles telefonis avatud.', locked: 'Sisesta pere parool, et saaks jälgimisi alustada.',
@@ -235,7 +237,7 @@ const T = {
     alertsIos: 'iPhone\'is töötavad teavitused ainult avaekraanile lisatud rakenduses:', iosSteps: ['Safaris vajuta Jaga-nuppu (□↑)', 'Vali "Lisa avaekraanile"', 'Ava Praamid avaekraanilt'],
     alertsNone: 'See brauser ei toeta teavitusi.', testAlert: '🔔 Testi', testSent: 'Test saadetud, teavitus tuleb ~30 s pärast.',
     saved: '✓ Salvestatud', needProfile: 'Täida e-post ja numbrimärk.', needAlerts: 'Lülita teavitused sisse, muidu ei saa sa broneeringust teada.',
-    needToken: 'Sisesta pere parool (⚙︎).',
+    needToken: 'Sisesta pere parool (⚙︎).', pickReason: 'Praamid nõuab nüüd soodustuse põhjust: vali see "Juhi pilet" all.',
     payTitle: 'Maksa pilet', payHint: 'Broneering on hoitud ~14 minutit.', opening: 'Avan panga…',
   },
   en: {
@@ -243,7 +245,9 @@ const T = {
     ticket: "Driver's ticket", start: '▶ Start watching', starting: 'Starting…', watches: 'Watches',
     tapHint: 'Tap a departure to pick it. A second tap extends the range.',
     first: 'first', last: 'last', full: 'full', spots: 'spots', past: 'gone',
-    taispilet: 'Full price', sooduspilet: 'Discount', tasuta: 'Free', pusielanik: 'Resident',
+    taispilet: 'Full price', pusielanik: 'Resident', discountGroup: 'Discount', freeGroup: 'Free',
+    opilane: 'Pupil', uliopilane: 'Student (up to 26)', eakas: 'Over 65', saatja: 'Companion of a person with severe disability',
+    ettevotte_juht: 'Local company driver', sugav_puue: 'Person with a profound disability',
     started: '✓ Watch started. You will get an alert when a spot is booked.',
     noRuns: 'No active watches.', cancel: 'Cancel', logs: 'log', searching: 'searching', queued: 'queued',
     success: 'finished', failure: 'failed', cancelled: 'cancelled', settings: 'Settings', password: 'Family password', unlock: 'Unlock', unlocked: '✓ Unlocked on this phone.', locked: 'Enter the family password to start watches.',
@@ -263,7 +267,7 @@ const T = {
     alertsIos: 'On iPhone, alerts only work in the app added to the Home Screen:', iosSteps: ['In Safari tap Share (□↑)', 'Choose "Add to Home Screen"', 'Open Praamid from the Home Screen'],
     alertsNone: 'This browser does not support alerts.', testAlert: '🔔 Test', testSent: 'Test sent; the alert should arrive in ~30 s.',
     saved: '✓ Saved', needProfile: 'Fill in email and car plate.', needAlerts: 'Turn on alerts, or you will never hear about a booking.',
-    needToken: 'Enter the family password (⚙︎).',
+    needToken: 'Enter the family password (⚙︎).', pickReason: 'praamid now needs the discount reason: pick it under "Driver\'s ticket".',
     payTitle: 'Pay the ticket', payHint: 'The booking is held for ~14 minutes.', opening: 'Opening your bank…',
   },
 };
@@ -279,6 +283,9 @@ const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Tallinn
 const S = Object.assign({ lang: 'et', direction: 'KV', date: today(), from: '', to: '', passenger: 'taispilet', token: '', profile: {} },
   JSON.parse(localStorage.getItem(LS) || '{}'));
 delete S.repo; // older versions stored the repo name (renamed since)
+// praamid no longer sells a plain discount/free ticket: the reason must be picked.
+const pickReason = S.passenger === 'sooduspilet' || S.passenger === 'tasuta';
+if (pickReason) S.passenger = 'taispilet';
 S.profile = Object.assign({ name: '', email: '', reg: '', phone: '', isikukood: '', banks: ['luminor'], push: null }, S.profile || {});
 if (S.date < today()) S.date = today();
 const save = () => localStorage.setItem(LS, JSON.stringify(S));
@@ -330,8 +337,10 @@ function renderStatic() {
   $('start').textContent = t('start');
   $('dirs').innerHTML = Object.entries(DIRS).map(([code, [a, b]]) =>
     `<button class="dir ${code === S.direction ? 'on' : ''}" data-dir="${code}"><b>${a} → ${b}</b><span>${code}</span></button>`).join('');
-  $('passenger').innerHTML = ['taispilet', 'sooduspilet', 'tasuta', 'pusielanik']
-    .map((p) => `<option value="${p}" ${p === S.passenger ? 'selected' : ''}>${t(p)}</option>`).join('');
+  const opt = (p) => `<option value="${p}" ${p === S.passenger ? 'selected' : ''}>${t(p)}</option>`;
+  $('passenger').innerHTML = ['taispilet', 'pusielanik'].map(opt).join('') +
+    `<optgroup label="${t('discountGroup')}">${['opilane', 'uliopilane', 'eakas', 'saatja', 'ettevotte_juht'].map(opt).join('')}</optgroup>` +
+    `<optgroup label="${t('freeGroup')}">${opt('sugav_puue')}</optgroup>`;
   $('date').value = S.date;
   $('date').min = today();
   renderSetup();
@@ -635,6 +644,7 @@ $('setPassword').onclick = async () => {
 
 handleHash();
 renderStatic();
+if (pickReason) { save(); msg($('msg'), t('pickReason'), 'err'); }
 loadEvents();
 loadRuns();
 syncPush();

@@ -39,7 +39,7 @@ on:
       passenger:
         description: "Driver's ticket"
         type: choice
-        options: [taispilet, sooduspilet, tasuta, pusielanik]
+        options: [taispilet, pusielanik, opilane, uliopilane, eakas, saatja, ettevotte_juht, sugav_puue]
         default: taispilet
       mode:
         description: "watch = book for real · dry-run = only report · test-notify = send a test alert"
