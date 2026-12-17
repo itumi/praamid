@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0a1f45">
+<meta name="theme-color" content="#0F3446">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Praamid">
@@ -15,260 +15,349 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
   :root {
-    --bg: #0a1f45; --card: #13295a; --card2: #1a3470; --line: #2a4a8f;
-    --text: #fff; --muted: #9fb3dd; --green: #5ec76b; --green-bg: #1f3d2a;
-    --red: #ff6b6b; --amber: #ffc857; --radius: 12px;
+    --sea: #0F3446; --sea-2: #1A4A60; --sea-line: #3E6B80;
+    --ice: #EEF3F2; --paper: #FFFFFF; --ink: #0F2A36; --fog: #6B8794; --rule: #D5E0E0;
+    --free: #2E9E6E; --full: #D64545; --beam: #F2B33D;
+    --sign: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", sans-serif-condensed, system-ui, sans-serif;
+    --text: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+    --top: max(env(safe-area-inset-top), 0px);
+    --bottom: max(env(safe-area-inset-bottom), 0px);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
-  html, body { margin: 0; background: var(--bg); color: var(--text); }
-  body { font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-         padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
-  main { max-width: 520px; margin: 0 auto; }
-  header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
-  header h1 { font-size: 20px; margin: 0; flex: 1; }
-  .label { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; display: flex; justify-content: space-between; align-items: center; }
+  html, body { margin: 0; background: var(--ice); color: var(--ink); }
+  body { font: 16px/1.45 var(--text); -webkit-font-smoothing: antialiased; min-height: 100vh; }
   button, select, input { font: inherit; color: inherit; }
-  .chip { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; font-size: 13px; cursor: pointer; }
-  .chip.on { background: #2b56b5; }
-  .dirs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .dir { background: var(--card); border: 1.5px solid transparent; border-radius: var(--radius); padding: 10px 12px; text-align: left; cursor: pointer; }
-  .dir b { display: block; font-size: 15px; }
-  .dir span { color: var(--muted); font-size: 13px; }
-  .dir.on { background: var(--green-bg); border-color: var(--green); }
-  .row { display: flex; gap: 8px; align-items: stretch; }
-  .field { background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 46px; width: 100%; }
-  .field:focus { outline: 2px solid #4d7fe6; }
-  .sq { flex: 0 0 52px; background: var(--card2); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 18px; }
-  input[type=date] { text-align: center; color-scheme: dark; }
-  select.field { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 18px) 20px, calc(100% - 13px) 20px; background-size: 5px 5px; background-repeat: no-repeat; }
-  .deps { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
-  .dep { background: var(--card); border: 1.5px solid transparent; border-radius: 10px; padding: 8px 6px; text-align: center; cursor: pointer; }
-  .dep b { display: block; font-size: 16px; }
-  .dep small { font-size: 12px; color: var(--green); }
-  .dep.full small { color: var(--red); }
-  .dep.past { opacity: .35; }
-  .dep.sel { border-color: var(--amber); background: #3a3420; }
-  .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
-  .go { width: 100%; margin-top: 20px; padding: 16px; border: 0; border-radius: var(--radius); background: var(--green); color: #fff; font-weight: 700; font-size: 18px; cursor: pointer; }
-  .go:disabled { opacity: .5; }
-  .msg { margin-top: 10px; font-size: 14px; min-height: 1.2em; }
-  .msg.err { color: var(--red); } .msg.ok { color: var(--green); }
-  .runs { display: flex; flex-direction: column; gap: 6px; }
-  .run { background: var(--card); border-radius: 10px; padding: 10px 12px; display: flex; gap: 10px; align-items: center; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--beam); outline-offset: 2px; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 0 20px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+  /* ── the crossing ─────────────────────────────────────────────── */
+  .crossing { background: var(--sea); color: #fff; padding: calc(var(--top) + 28px) 0 26px; }
+  .bar-top { display: flex; align-items: center; gap: 6px; }
+  .islands { display: flex; background: var(--sea-2); border-radius: 999px; padding: 3px; margin-right: auto; }
+  .islands button { border: 0; background: none; color: #B8CDD6; padding: 6px 14px; border-radius: 999px; font-size: 15px; font-weight: 600; }
+  .islands button.on { background: #fff; color: var(--sea); }
+  .icon { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--sea-2); color: #fff; display: grid; place-items: center; padding: 0; font-size: 13px; font-weight: 700; }
+  .icon svg { width: 20px; height: 20px; }
+  .route { display: grid; grid-template-columns: 1fr auto; align-items: center; margin-top: 26px; }
+  .harbor { font-family: var(--sign); font-weight: 700; font-size: 44px; line-height: 1; letter-spacing: -.01em; }
+  .harbor small { display: block; font: 500 14px/1.3 var(--text); color: #9FBACA; letter-spacing: 0; margin-bottom: 4px; }
+  .lane { display: flex; align-items: center; gap: 10px; margin: 12px 0 12px 2px; color: #9FBACA; font-size: 14px; min-height: 34px; }
+  .lane::before { content: ""; width: 2px; height: 34px; background: repeating-linear-gradient(var(--sea-line) 0 5px, transparent 5px 10px); margin-left: 12px; }
+  .swap { width: 52px; height: 52px; border-radius: 50%; border: 1.5px solid var(--sea-line); background: none; color: #fff; display: grid; place-items: center; }
+  .swap svg { width: 24px; height: 24px; transition: transform .35s ease; }
+  .swap.turn svg { transform: rotate(180deg); }
+
+  /* ── days ─────────────────────────────────────────────────────── */
+  .days { display: flex; gap: 8px; overflow-x: auto; padding: 18px 20px 4px; scroll-padding-inline: 20px; margin: 0 auto; max-width: 560px; scrollbar-width: none; scroll-snap-type: x proximity; }
+  .days::-webkit-scrollbar { display: none; }
+  .day { flex: 0 0 auto; min-width: 56px; border: 0; background: var(--paper); border-radius: 14px; padding: 8px 8px 7px; text-align: center; scroll-snap-align: start; color: var(--ink); }
+  .day span { display: block; font-size: 12px; color: var(--fog); }
+  .day b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .day.on { background: var(--ink); color: #fff; }
+  .day.on span { color: #B8CDD6; }
+  .day.cal { position: relative; display: grid; place-items: center; color: var(--fog); }
+  .day.cal svg { width: 22px; height: 22px; }
+  .day.cal input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; border: 0; }
+
+  /* ── setup ────────────────────────────────────────────────────── */
+  .setup { margin-top: 18px; background: var(--paper); border-radius: 16px; padding: 14px 16px 8px; border-left: 4px solid var(--beam); }
+  .setup h2 { font-size: 16px; margin: 0 0 4px; }
+  .setup ol { list-style: none; padding: 0; margin: 0; counter-reset: s; }
+  .setup li { counter-increment: s; display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--rule); }
+  .setup li:first-child { border-top: 0; }
+  .setup li::before { content: counter(s); width: 24px; height: 24px; border-radius: 50%; background: var(--ice); display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: 0 0 24px; }
+  .setup li.done::before { content: "✓"; background: var(--free); color: #fff; }
+  .setup li.done span { color: var(--fog); }
+  .setup li span { flex: 1; }
+  .setup li button { border: 0; background: var(--ink); color: #fff; border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 600; }
+  .setup li.done button { display: none; }
+  .setup ol.homesteps { list-style: decimal; margin: 0 0 8px 36px; padding-left: 18px; color: var(--fog); font-size: 14px; }
+
+  /* ── timetable ────────────────────────────────────────────────── */
+  .tt-head { display: flex; align-items: baseline; gap: 12px; margin: 22px 0 2px; }
+  .tt-head h2 { font-size: 20px; margin: 0; flex: 1; }
+  .tt-head small { color: var(--fog); font-size: 13px; }
+  .hint { color: var(--fog); font-size: 14px; margin: 0 0 10px; max-width: 46ch; }
+  .tt { background: var(--paper); border-radius: 16px; overflow: hidden; }
+  .dep { display: grid; grid-template-columns: 62px 1fr 52px; align-items: center; gap: 14px; width: 100%; border: 0; background: none;
+         padding: 13px 16px 13px 14px; border-left: 4px solid transparent; border-top: 1px solid var(--rule); text-align: left; color: var(--ink); }
+  .dep:first-child { border-top: 0; }
+  .dep .tm { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .dep .n { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--free); font-size: 15px; }
+  .deck { height: 8px; border-radius: 4px; background: #E3EBEA; overflow: hidden; }
+  .deck i { display: block; height: 100%; background: var(--free); border-radius: 4px; }
+  .dep.full .deck { background: repeating-linear-gradient(-45deg, #F3C9C9 0 4px, #FBE9E9 4px 8px); }
+  .dep.full .n { color: var(--full); }
+  .dep.past { opacity: .38; }
+  .dep.sel { border-left-color: var(--beam); background: #FFF6E2; }
+  .dep.sel + .dep.sel { border-top-color: #F5E3BC; }
+  .empty { padding: 22px 16px; color: var(--fog); }
+
+  /* ── watches ──────────────────────────────────────────────────── */
+  .watches { margin-top: 22px; }
+  .watches h2 { font-size: 20px; margin: 0 0 10px; display: flex; align-items: center; justify-content: space-between; }
+  .watches h2 button { border: 0; background: none; color: var(--fog); font-size: 14px; }
+  .run { display: flex; align-items: center; gap: 12px; background: var(--paper); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
   .run .t { flex: 1; min-width: 0; }
-  .run .t div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .run .t small { color: var(--muted); }
-  .run a { color: var(--muted); font-size: 13px; }
-  .run button { background: transparent; border: 1px solid var(--red); color: var(--red); border-radius: 8px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 10px; background: var(--muted); }
-  .dot.live { background: var(--green); animation: pulse 1.6s infinite; }
-  .dot.ok { background: var(--green); } .dot.bad { background: var(--red); } .dot.cx { background: #556; }
-  @keyframes pulse { 50% { opacity: .3; } }
-  dialog { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 16px; width: min(480px, calc(100vw - 24px)); max-height: calc(100vh - 40px); padding: 18px; }
-  dialog::backdrop { background: #000a; }
-  dialog h3 { margin: 0 0 4px; }
-  dialog p, .note { color: var(--muted); font-size: 14px; }
-  dialog a, .note a { color: #8fb4ff; }
-  dialog .label { margin-top: 14px; }
-  .btn2 { background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; cursor: pointer; }
-  .btn3 { width: 100%; background: #2b56b5; border: 0; border-radius: 10px; padding: 12px 14px; cursor: pointer; font-weight: 700; margin-top: 8px; }
-  .empty { color: var(--muted); font-size: 14px; padding: 6px 2px; }
-  .setup { background: var(--card); border: 1px solid var(--amber); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 4px; }
-  .setup b { display: block; margin-bottom: 6px; }
-  .setup .step { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 15px; }
-  .setup .step span { flex: 1; }
-  .setup .step.done { color: var(--muted); text-decoration: line-through; }
-  .setup .step button { background: #2b56b5; border: 0; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 14px; white-space: nowrap; }
-  .setup .step.done button { display: none; }
-  #payScreen { position: fixed; inset: 0; background: var(--bg); z-index: 10; display: flex; align-items: center; justify-content: center; padding: 24px; }
-  #payScreen > div { width: 100%; max-width: 400px; text-align: center; }
-  #payScreen a { display: block; margin-top: 12px; padding: 16px; border-radius: 12px; background: var(--green); color: #fff; font-weight: 700; font-size: 18px; text-decoration: none; }
-  .note.ok { color: var(--green); }
-  summary { cursor: pointer; }
-  .steps { margin: 6px 0 0; padding-left: 20px; color: var(--muted); font-size: 14px; }
+  .run .t b { display: block; font-size: 15px; }
+  .run .t small { color: var(--fog); font-size: 13px; }
+  .run .t a { color: var(--fog); }
+  .run button { border: 1.5px solid var(--full); color: var(--full); background: none; border-radius: 999px; padding: 5px 12px; font-size: 14px; font-weight: 600; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 10px; background: var(--fog); }
+  .dot.live { background: var(--free); box-shadow: 0 0 0 0 rgba(46,158,110,.5); animation: ping 1.8s infinite; }
+  .dot.ok { background: var(--free); } .dot.bad { background: var(--full); } .dot.cx { background: #B5C4C9; }
+  @keyframes ping { 70% { box-shadow: 0 0 0 9px rgba(46,158,110,0); } 100% { box-shadow: 0 0 0 0 rgba(46,158,110,0); } }
+  details.past-runs summary { color: var(--fog); font-size: 14px; padding: 6px 0 10px; cursor: pointer; }
+  details.past-runs .run { background: transparent; border: 1px solid var(--rule); }
+
+  /* ── action bar ───────────────────────────────────────────────── */
+  main { padding-bottom: calc(var(--bottom) + 150px); }
+  .action { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(238,243,242,.94); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+            border-top: 1px solid var(--rule); padding: 10px 0 calc(var(--bottom) + 12px); z-index: 5; }
+  .action .row { display: flex; gap: 10px; }
+  .ticket { flex: 0 1 44%; min-width: 0; appearance: none; border: 1.5px solid var(--rule); background-color: var(--paper); border-radius: 14px; padding: 0 30px 0 14px; height: 54px; font-size: 15px; font-weight: 600;
+            background-image: linear-gradient(45deg, transparent 50%, var(--fog) 50%), linear-gradient(135deg, var(--fog) 50%, transparent 50%);
+            background-position: calc(100% - 17px) 25px, calc(100% - 12px) 25px; background-size: 5px 5px; background-repeat: no-repeat; text-overflow: ellipsis; }
+  .go { flex: 1; height: 54px; border: 0; border-radius: 14px; background: var(--beam); color: var(--ink); font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 12px; }
+  .go:disabled { opacity: .55; }
+  .msg { font-size: 14px; margin: 0 0 8px; }
+  .msg:empty { display: none; }
+  .msg.err { color: var(--full); } .msg.ok { color: var(--free); }
+
+  /* ── sheets ───────────────────────────────────────────────────── */
+  dialog { border: 0; padding: 0; margin: auto auto 0; width: 100%; max-width: 560px; max-height: calc(100vh - var(--top) - 24px); border-radius: 22px 22px 0 0; background: var(--paper); color: var(--ink); }
+  dialog[open] { animation: rise .26s ease-out; }
+  @keyframes rise { from { transform: translateY(40px); } }
+  dialog::backdrop { background: rgba(15,42,54,.45); }
+  .sheet { padding: 10px 20px calc(var(--bottom) + 20px); }
+  .sheet::before { content: ""; display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--rule); margin: 0 auto 14px; }
+  .sheet h3 { font-size: 22px; margin: 0 0 4px; }
+  .sheet p { color: var(--fog); font-size: 14px; margin: 4px 0 0; }
+  .sheet label { display: block; font-size: 14px; font-weight: 600; margin: 16px 0 6px; }
+  .field { width: 100%; height: 50px; border: 1.5px solid var(--rule); border-radius: 12px; padding: 0 14px; background: var(--ice); font-size: 16px; }
+  select.field { appearance: none; }
+  .pair { display: flex; gap: 10px; }
+  .pair > * { flex: 1; min-width: 0; }
+  .btn { width: 100%; height: 52px; border: 0; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 700; margin-top: 16px; }
+  .btn.light { background: var(--ice); color: var(--ink); }
+  .btn.beam { background: var(--beam); color: var(--ink); }
+  .sheet .msg { margin-top: 10px; }
+  .note { color: var(--fog); font-size: 14px; }
+  .note.ok { color: var(--free); }
+  .sheet details { margin-top: 22px; border-top: 1px solid var(--rule); padding-top: 12px; }
+  .sheet summary { color: var(--fog); font-size: 14px; cursor: pointer; }
+  .steps { margin: 6px 0 0; padding-left: 20px; color: var(--fog); font-size: 14px; }
   .steps li { margin: 4px 0; }
+
+  /* ── pay ──────────────────────────────────────────────────────── */
+  #payScreen { position: fixed; inset: 0; background: var(--sea); color: #fff; z-index: 10; display: flex; align-items: center; padding: calc(var(--top) + 24px) 24px calc(var(--bottom) + 24px); }
+  #payScreen > div { width: 100%; max-width: 420px; margin: 0 auto; }
+  #payScreen h2 { font-family: var(--sign); font-size: 40px; line-height: 1.05; margin: 0 0 8px; }
+  #payScreen p { color: #B8CDD6; margin: 0 0 18px; }
+  #payLinks a { display: block; margin-top: 10px; padding: 17px; border-radius: 14px; background: var(--beam); color: var(--ink); font-weight: 700; font-size: 18px; text-decoration: none; text-align: center; }
+  #payClose { margin-top: 22px; background: none; border: 0; color: #B8CDD6; text-decoration: underline; }
 </style>
 </head>
 <body>
 <div id="payScreen" hidden><div>
-  <div style="font-size:44px">🎫</div>
   <h2 data-t="payTitle"></h2>
-  <p class="note" data-t="payHint"></p>
+  <p data-t="payHint"></p>
+  <p id="payOpening" hidden data-t="opening"></p>
   <div id="payLinks"></div>
-  <button class="btn2" id="payClose" style="margin-top:18px" data-t="close"></button>
+  <button id="payClose" data-t="close"></button>
 </div></div>
 
-<main>
-  <header>
-    <h1>⛴️ Praamid</h1>
-    <button class="chip" data-lang="et">ET</button>
-    <button class="chip" data-lang="en">EN</button>
-    <button class="chip" id="openProfile" aria-label="Profile">👤</button>
-    <button class="chip" id="openSettings" aria-label="Settings">⚙︎</button>
-  </header>
-
-  <div class="setup" id="setup" hidden>
-    <b data-t="setupTitle"></b>
-    <div class="step" id="stepHome" hidden><span data-t="stepHome"></span><button id="showHomeSteps" data-t="how"></button></div>
-    <ol class="steps" id="homeSteps" hidden></ol>
-    <div class="step" id="stepToken"><span data-t="stepToken"></span><button data-open="settings" data-t="fix"></button></div>
-    <div class="step" id="stepProfile"><span data-t="stepProfile"></span><button data-open="profile" data-t="fix"></button></div>
-    <div class="step" id="stepAlerts"><span data-t="stepAlerts"></span><button data-open="profile" data-t="fix"></button></div>
+<header class="crossing">
+  <div class="wrap">
+    <div class="bar-top">
+      <div class="islands">
+        <button data-island="saare">Saaremaa</button>
+        <button data-island="hiiu">Hiiumaa</button>
+      </div>
+      <button class="icon" id="langBtn" aria-label="Language"></button>
+      <button class="icon" id="openProfile" aria-label="Your details"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
+      <button class="icon" id="openSettings" aria-label="Access"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg></button>
+    </div>
+    <div class="route">
+      <div>
+        <div class="harbor"><small data-t="from"></small><span id="fromHarbor"></span></div>
+        <div class="lane" id="lane"></div>
+        <div class="harbor"><small data-t="to"></small><span id="toHarbor"></span></div>
+      </div>
+      <button class="swap" id="swap" aria-label="Swap direction"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4v16M8 20l-4-4M8 20l4-4M16 20V4M16 4l-4 4M16 4l4 4"/></svg></button>
+    </div>
   </div>
+</header>
 
-  <div class="label" data-t="direction"></div>
-  <div class="dirs" id="dirs"></div>
+<nav class="days" id="days" aria-label="Date"></nav>
 
-  <div class="label" data-t="date"></div>
-  <div class="row">
-    <button class="sq" id="prevDay" aria-label="previous day">◀</button>
-    <input class="field" type="date" id="date">
-    <button class="sq" id="nextDay" aria-label="next day">▶</button>
-  </div>
+<main class="wrap">
+  <section class="setup" id="setup" hidden>
+    <h2 data-t="setupTitle"></h2>
+    <ol>
+      <li id="stepHome" hidden><span data-t="stepHome"></span><button id="showHomeSteps" data-t="how"></button></li>
+      <li id="stepToken"><span data-t="stepToken"></span><button data-open="settings" data-t="fix"></button></li>
+      <li id="stepProfile"><span data-t="stepProfile"></span><button data-open="profile" data-t="fix"></button></li>
+      <li id="stepAlerts"><span data-t="stepAlerts"></span><button data-open="profile" data-t="fix"></button></li>
+    </ol>
+    <ol class="homesteps" id="homeSteps" hidden></ol>
+  </section>
 
-  <div class="label"><span data-t="departures"></span><span id="updated" style="text-transform:none;letter-spacing:0"></span></div>
-  <div class="deps" id="deps"></div>
-  <p class="hint" data-t="tapHint"></p>
+  <section class="watches" id="activeBox" hidden>
+    <h2><span data-t="watching"></span><button id="refreshRuns" data-t="refresh"></button></h2>
+    <div id="activeRuns"></div>
+  </section>
 
-  <div class="label" data-t="window"></div>
-  <div class="row">
-    <select class="field" id="from"></select>
-    <span style="align-self:center;color:var(--muted)">–</span>
-    <select class="field" id="to"></select>
-  </div>
+  <div class="tt-head"><h2 id="dayTitle"></h2><small id="updated"></small></div>
+  <p class="hint" id="hint"></p>
+  <div class="tt" id="deps"></div>
 
-  <div class="label" data-t="ticket"></div>
-  <select class="field" id="passenger"></select>
-
-  <button class="go" id="start"></button>
-  <div class="msg" id="msg"></div>
-
-  <div class="label"><span data-t="watches"></span><button class="chip" id="refreshRuns">↻</button></div>
-  <div class="runs" id="runs"></div>
+  <details class="past-runs watches" id="pastBox" hidden>
+    <summary data-t="pastRuns"></summary>
+    <div id="pastRuns"></div>
+  </details>
 </main>
 
-<dialog id="profile">
+<div class="action">
+  <div class="wrap">
+    <p class="msg" id="msg"></p>
+    <div class="row">
+      <select class="ticket" id="passenger" aria-label="Ticket"></select>
+      <button class="go" id="start"></button>
+    </div>
+  </div>
+</div>
+
+<dialog id="profile"><div class="sheet">
   <h3 data-t="profileTitle"></h3>
   <p data-t="profileHelp"></p>
-  <div class="label" data-t="pName"></div>
+  <label for="pName" data-t="pName"></label>
   <input class="field" id="pName" maxlength="20" autocomplete="nickname">
-  <div class="label" data-t="pEmail"></div>
+  <label for="pEmail" data-t="pEmail"></label>
   <input class="field" id="pEmail" type="email" autocomplete="email" inputmode="email">
-  <div class="label" data-t="pReg"></div>
-  <input class="field" id="pReg" autocapitalize="characters" autocomplete="off">
-  <div class="label" data-t="pPhone"></div>
-  <input class="field" id="pPhone" type="tel" autocomplete="tel">
-  <div class="label" data-t="pIsik"></div>
+  <div class="pair">
+    <div><label for="pReg" data-t="pReg"></label><input class="field" id="pReg" autocapitalize="characters" autocomplete="off"></div>
+    <div><label for="pPhone" data-t="pPhone"></label><input class="field" id="pPhone" type="tel" autocomplete="tel"></div>
+  </div>
+  <label for="pIsik" data-t="pIsik"></label>
   <input class="field" id="pIsik" inputmode="numeric" maxlength="11" autocomplete="off">
-  <div class="label" data-t="pBank"></div>
-  <div class="row">
+  <label for="pBank1" data-t="pBank"></label>
+  <div class="pair">
     <select class="field" id="pBank1"></select>
-    <select class="field" id="pBank2"></select>
+    <select class="field" id="pBank2" aria-label="Backup bank"></select>
   </div>
-  <div class="label" data-t="alerts"></div>
+  <label data-t="alerts"></label>
   <div id="alertsBox"></div>
-  <div class="row" style="margin-top:16px">
-    <button class="btn2" id="testAlert" data-t="testAlert"></button>
-    <span style="flex:1"></span>
-    <button class="btn2" id="saveProfile" data-t="save"></button>
+  <div class="pair">
+    <button class="btn light" id="testAlert" data-t="testAlert"></button>
+    <button class="btn" id="saveProfile" data-t="save"></button>
   </div>
-  <div class="msg" id="profileMsg"></div>
-</dialog>
+  <p class="msg" id="profileMsg"></p>
+</div></dialog>
 
-<dialog id="settings">
-  <h3 data-t="settings"></h3>
-  <form id="unlockForm" method="dialog">
-    <div class="label" data-t="password"></div>
+<dialog id="settings"><div class="sheet">
+  <h3 data-t="access"></h3>
+  <p id="accessState" class="note"></p>
+  <form id="unlockForm" method="dialog" hidden>
+    <label for="password" data-t="password"></label>
     <input name="username" value="Praamid" autocomplete="username" tabindex="-1" aria-hidden="true" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none">
     <input class="field" id="password" name="password" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
-    <p id="unlockState"></p>
-    <button class="btn3" type="submit" id="unlock" data-t="unlock"></button>
+    <button class="btn" type="submit" id="unlock" data-t="unlock"></button>
   </form>
-  <div class="msg" id="settingsMsg"></div>
-  <details style="margin-top:14px">
-    <summary class="note" data-t="changePw"></summary>
-    <p data-t="changePwHelp"></p>
-    <div class="label" data-t="newPassword"></div>
-    <input class="field" id="newPassword" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false">
-    <div class="label" data-t="token"></div>
-    <input class="field" id="token" type="password" autocomplete="off" placeholder="github_pat_…">
+  <button class="btn beam" id="shareAccess" hidden data-t="shareAccess"></button>
+  <p class="msg" id="settingsMsg"></p>
+  <details>
+    <summary data-t="tokenTitle"></summary>
     <p data-t="tokenHelp"></p>
-    <button class="btn3" id="setPassword" data-t="setPassword"></button>
-    <div class="msg" id="pwMsg"></div>
+    <label for="token" data-t="token"></label>
+    <input class="field" id="token" type="password" autocomplete="off" placeholder="github_pat_…">
+    <button class="btn light" id="setToken" data-t="setToken"></button>
+    <p class="msg" id="tokenMsg"></p>
   </details>
-  <div class="row" style="margin-top:16px">
-    <span style="flex:1"></span>
-    <button class="btn2" id="closeSettings" data-t="close"></button>
-  </div>
-</dialog>
+  <button class="btn light" id="closeSettings" data-t="close"></button>
+</div></dialog>
 
 <script>
 'use strict';
 const API = 'https://www.praamid.ee/online/events';
 const DIRS = { KV: ['Kuivastu', 'Virtsu'], VK: ['Virtsu', 'Kuivastu'], HR: ['Heltermaa', 'Rohuküla'], RH: ['Rohuküla', 'Heltermaa'] };
+const SWAP = { KV: 'VK', VK: 'KV', HR: 'RH', RH: 'HR' };
+const ISLAND = { KV: 'saare', VK: 'saare', HR: 'hiiu', RH: 'hiiu' };
+const OTHER_ISLAND = { KV: 'HR', VK: 'RH', HR: 'KV', RH: 'VK' };
+const TICKETS = ['taispilet', 'pusielanik', 'opilane', 'uliopilane', 'eakas', 'saatja', 'ettevotte_juht', 'sugav_puue'];
 const BANKS = { luminor: 'Luminor', swedbank: 'Swedbank', seb: 'SEB', lhv: 'LHV', krediidipank: 'Coop Pank', citadele: 'Citadele', bigbank: 'Bigbank', revolut: 'Revolut', wise: 'Wise', n26: 'N26', paysera: 'Paysera' };
 const PAY_HOSTS = ['payment.maksekeskus.ee'];
 const T = {
   et: {
-    direction: 'Suund', date: 'Kuupäev', departures: 'Väljumised · vabad autokohad', window: 'Sobivad väljumised',
-    ticket: 'Juhi pilet', start: '▶ Alusta jälgimist', starting: 'Käivitan…', watches: 'Jälgimised',
-    tapHint: 'Puuduta väljumist, et valida see. Teine puudutus laiendab vahemikku.',
-    first: 'esimene', last: 'viimane', full: 'täis', spots: 'kohta', past: 'läinud',
-    taispilet: 'Täispilet', pusielanik: 'Püsielanik', discountGroup: 'Sooduspilet', freeGroup: 'Tasuta',
-    opilane: 'Õpilane', uliopilane: 'Üliõpilane (kuni 26)', eakas: 'Üle 65-aastane', saatja: 'Sügava puudega isiku saatja',
-    ettevotte_juht: 'Saare ettevõtte sõiduki juht', sugav_puue: 'Sügava puudega isik',
-    started: '✓ Jälgimine käivitatud. Saad teavituse, kui koht on broneeritud.',
-    noRuns: 'Aktiivseid jälgimisi pole.', cancel: 'Tühista', logs: 'logi', searching: 'otsib', queued: 'järjekorras',
-    success: 'lõpetatud', failure: 'viga', cancelled: 'tühistatud', settings: 'Seaded', password: 'Pere parool', unlock: 'Ava', unlocked: '✓ Selles telefonis avatud.', locked: 'Sisesta pere parool, et saaks jälgimisi alustada.',
-    noVault: 'Pere parooli pole veel määratud: tee seda allpool.', wrongPw: 'Vale parool.', how: 'Kuidas?',
-    changePw: 'Määra või muuda pere parooli', changePwHelp: 'Parool lukustab GitHubi tokeni, mida leht vajab. Kasuta pikka parooli (nt 4 sõna), sest lukustatud token on avalik.',
-    newPassword: 'Uus pere parool (vähemalt 10 märki)', token: 'GitHubi token (ainult esimesel korral)', setPassword: '🔑 Salvesta parool',
-    tokenHelp: 'Fine-grained token ainult selle repo jaoks, õigus "Actions: Read and write". Pole vaja, kui see telefon on juba avatud.',
-    pwShort: 'Parool on liiga lühike (vähemalt 10 märki).', pwSaved: '✓ Salvestatud. Teised telefonid saavad uut parooli kasutada ~1 minuti pärast.',
-    save: 'Salvesta', close: 'Sulge', fix: 'Seadista',
-    loadErr: 'praamid.ee ei vasta', none: 'Sel päeval väljumisi pole.', updated: 'uuendatud',
-    setupTitle: 'Enne alustamist:', stepToken: 'Sisesta pere parool', stepProfile: 'Sisesta oma andmed', stepAlerts: 'Lülita teavitused sisse', stepHome: 'Lisa Praamid avaekraanile',
+    from: 'Kust', to: 'Kuhu', crossing: (m) => `sõit ~${m} min`, today: 'Täna', tomorrow: 'Homme',
+    hintPick: 'Puuduta sobivaid väljumisi. Bot broneerib neist esimese, kus vabaneb autokoht.',
+    hintSel: (n) => n === 1 ? 'Valitud 1 väljumine. Puuduta teist, et valida vahemik.' : `Valitud ${n} väljumist. Puuduta mõnda, et alustada uuesti.`,
+    full: 'täis', none: 'Sel päeval väljumisi pole.', loadErr: 'praamid.ee ei vasta, proovin uuesti.', updated: 'uuendatud',
+    watchAll: 'Jälgi kõiki', watchOne: (a) => `Jälgi ${a}`, watchRange: (a, b) => `Jälgi ${a}–${b}`, starting: 'Käivitan…',
+    started: 'Jälgimine käib. Saad teate, kui koht on broneeritud.',
+    watching: 'Jälgin', refresh: 'Värskenda', pastRuns: 'Varasemad jälgimised', cancel: 'Tühista',
+    searching: 'otsib', queued: 'ootab', success: 'lõpetatud', failure: 'viga', cancelled: 'tühistatud', anyTime: 'kogu päev',
+    taispilet: 'Täispilet', pusielanik: 'Püsielanik', opilane: 'Õpilane', uliopilane: 'Üliõpilane (kuni 26)', eakas: 'Üle 65-aastane',
+    saatja: 'Puudega isiku saatja', ettevotte_juht: 'Saare ettevõtte juht', sugav_puue: 'Sügav puue (tasuta)',
+    setupTitle: 'Enne esimest jälgimist', stepHome: 'Lisa Praamid avaekraanile', stepToken: 'Rakendus pole veel avatud', stepProfile: 'Lisa oma andmed', stepAlerts: 'Lülita teated sisse',
+    fix: 'Ava', how: 'Kuidas?',
+    iosSteps: ['Safaris vajuta Jaga-nuppu (□↑)', 'Vali "Lisa avaekraanile"', 'Ava Praamid avaekraanilt'],
+    access: 'Ligipääs', accessOk: '✓ Selles telefonis saab jälgimisi alustada.', accessShared: 'Pere telefonid saavad jälgimisi alustada ilma paroolita.',
+    accessNone: 'Rakendus pole veel avatud. Palu seda, kes rakenduse seadistas, vajutada oma telefonis "Lase pere sisse".',
+    accessPw: 'Rakendus on veel parooliga lukus. Sisesta parool üks kord või palu seadistajal vajutada "Lase pere sisse".',
+    password: 'Parool', unlock: 'Ava', wrongPw: 'Vale parool.',
+    shareAccess: 'Lase pere sisse ilma paroolita', sharing: 'Salvestan…', shared: '✓ Valmis. Umbes minuti pärast töötab rakendus igas pere telefonis ise.',
+    tokenTitle: 'Vaheta GitHubi tokenit', token: 'Uus token', setToken: 'Salvesta token',
+    tokenHelp: 'Fine-grained token ainult selle repo jaoks, õigus "Actions: Read and write". Leht hoiab seda segatud kujul, nii et iga pereliige saab jälgimisi alustada.',
+    noToken: 'Selles telefonis pole tokenit. Sisesta see allpool.',
     profileTitle: 'Sinu andmed', profileHelp: 'Hoitakse ainult selles telefonis. Jälgimise alustamisel krüpteeritakse need nii, et ainult bot saab neid lugeda.',
-    pName: 'Hüüdnimi (näha jälgimiste nimekirjas)', pEmail: 'E-post (pilet saadetakse siia)', pReg: 'Auto numbrimärk', pPhone: 'Telefon',
-    pIsik: 'Isikukood (ainult püsielaniku piletiks)', pBank: 'Sinu pank (ja varupank)', noBank: '— pole —',
-    alerts: 'Teavitused', alertsOn: '✓ Teavitused on selles telefonis sees.', alertsOff: 'Teavitused on väljas.',
-    alertsBtn: '🔔 Lülita teavitused sisse', alertsDenied: 'Teavitused on keelatud. Luba need: Seaded → Teavitused → Praamid.',
-    alertsIos: 'iPhone\'is töötavad teavitused ainult avaekraanile lisatud rakenduses:', iosSteps: ['Safaris vajuta Jaga-nuppu (□↑)', 'Vali "Lisa avaekraanile"', 'Ava Praamid avaekraanilt'],
-    alertsNone: 'See brauser ei toeta teavitusi.', testAlert: '🔔 Testi', testSent: 'Test saadetud, teavitus tuleb ~30 s pärast.',
-    saved: '✓ Salvestatud', needProfile: 'Täida e-post ja numbrimärk.', needAlerts: 'Lülita teavitused sisse, muidu ei saa sa broneeringust teada.',
-    needToken: 'Sisesta pere parool (⚙︎).', pickReason: 'Praamid nõuab nüüd soodustuse põhjust: vali see "Juhi pilet" all.',
-    payTitle: 'Maksa pilet', payHint: 'Broneering on hoitud ~14 minutit.', opening: 'Avan panga…',
+    pName: 'Nimi jälgimiste nimekirjas (avalik)', pEmail: 'E-post, pilet saadetakse siia', pReg: 'Numbrimärk', pPhone: 'Telefon',
+    pIsik: 'Isikukood, ainult püsielaniku piletiks', pBank: 'Pank ja varupank', noBank: 'Varupank puudub',
+    alerts: 'Teated', alertsOn: '✓ Teated on selles telefonis sees.', alertsOff: 'Ilma teadeteta ei saa sa broneeringust teada.',
+    alertsBtn: 'Lülita teated sisse', alertsDenied: 'Teated on keelatud. Luba need: Seaded → Teavitused → Praamid.',
+    alertsIos: 'iPhone\'is töötavad teated ainult avaekraanile lisatud rakenduses:', alertsNone: 'See brauser ei toeta teateid.',
+    testAlert: 'Saada testteade', testSent: 'Test saadetud, teade tuleb umbes 30 s pärast.', save: 'Salvesta', close: 'Sulge',
+    needProfile: 'Lisa e-post ja numbrimärk.', needAlerts: 'Lülita teated sisse, muidu ei saa sa broneeringust teada.',
+    needToken: 'Rakendus pole veel avatud.', needIsik: 'Püsielaniku pilet vajab isikukoodi.',
+    pickReason: 'Tavalist sooduspiletit praamid enam ei müü. Vali pileti all soodustuse põhjus.',
+    payTitle: 'Koht on broneeritud', payHint: 'Maksa 14 minuti jooksul, muidu koht vabaneb.', opening: 'Avan panga…',
   },
   en: {
-    direction: 'Direction', date: 'Date', departures: 'Departures · free car spots', window: 'Acceptable departures',
-    ticket: "Driver's ticket", start: '▶ Start watching', starting: 'Starting…', watches: 'Watches',
-    tapHint: 'Tap a departure to pick it. A second tap extends the range.',
-    first: 'first', last: 'last', full: 'full', spots: 'spots', past: 'gone',
-    taispilet: 'Full price', pusielanik: 'Resident', discountGroup: 'Discount', freeGroup: 'Free',
-    opilane: 'Pupil', uliopilane: 'Student (up to 26)', eakas: 'Over 65', saatja: 'Companion of a person with severe disability',
-    ettevotte_juht: 'Local company driver', sugav_puue: 'Person with a profound disability',
-    started: '✓ Watch started. You will get an alert when a spot is booked.',
-    noRuns: 'No active watches.', cancel: 'Cancel', logs: 'log', searching: 'searching', queued: 'queued',
-    success: 'finished', failure: 'failed', cancelled: 'cancelled', settings: 'Settings', password: 'Family password', unlock: 'Unlock', unlocked: '✓ Unlocked on this phone.', locked: 'Enter the family password to start watches.',
-    noVault: 'No family password set yet: set one below.', wrongPw: 'Wrong password.', how: 'How?',
-    changePw: 'Set or change the family password', changePwHelp: 'The password locks the GitHub token the page needs. Use a long one (e.g. 4 words): the locked token is public.',
-    newPassword: 'New family password (at least 10 characters)', token: 'GitHub token (first time only)', setPassword: '🔑 Save password',
-    tokenHelp: 'A fine-grained token for this repo only with "Actions: Read and write". Not needed if this phone is already unlocked.',
-    pwShort: 'The password is too short (at least 10 characters).', pwSaved: '✓ Saved. Other phones can use the new password in ~1 minute.',
-    save: 'Save', close: 'Close', fix: 'Set up',
-    loadErr: 'praamid.ee is not answering', none: 'No departures on this day.', updated: 'updated',
-    setupTitle: 'Before you start:', stepToken: 'Enter the family password', stepProfile: 'Enter your details', stepAlerts: 'Turn on alerts', stepHome: 'Add Praamid to the Home Screen',
+    from: 'From', to: 'To', crossing: (m) => `~${m} min crossing`, today: 'Today', tomorrow: 'Tomorrow',
+    hintPick: 'Tap the departures that suit you. The bot books the first one where a car spot opens.',
+    hintSel: (n) => n === 1 ? '1 departure picked. Tap another to pick a range.' : `${n} departures picked. Tap any to start over.`,
+    full: 'full', none: 'No departures on this day.', loadErr: 'praamid.ee is not answering, retrying.', updated: 'updated',
+    watchAll: 'Watch all', watchOne: (a) => `Watch ${a}`, watchRange: (a, b) => `Watch ${a}–${b}`, starting: 'Starting…',
+    started: 'Watching. You will get an alert when a spot is booked.',
+    watching: 'Watching', refresh: 'Refresh', pastRuns: 'Earlier watches', cancel: 'Cancel',
+    searching: 'searching', queued: 'waiting', success: 'finished', failure: 'failed', cancelled: 'cancelled', anyTime: 'all day',
+    taispilet: 'Full price', pusielanik: 'Resident', opilane: 'Pupil', uliopilane: 'Student (up to 26)', eakas: 'Over 65',
+    saatja: 'Disability companion', ettevotte_juht: 'Island company driver', sugav_puue: 'Profound disability (free)',
+    setupTitle: 'Before your first watch', stepHome: 'Add Praamid to the Home Screen', stepToken: 'The app is not open yet', stepProfile: 'Add your details', stepAlerts: 'Turn on alerts',
+    fix: 'Open', how: 'How?',
+    iosSteps: ['In Safari tap Share (□↑)', 'Choose "Add to Home Screen"', 'Open Praamid from the Home Screen'],
+    access: 'Access', accessOk: '✓ This phone can start watches.', accessShared: 'Family phones can start watches without a password.',
+    accessNone: 'The app is not open yet. Ask whoever set it up to tap "Let family in" on their phone.',
+    accessPw: 'The app is still locked with a password. Enter it once, or ask whoever set it up to tap "Let family in".',
+    password: 'Password', unlock: 'Unlock', wrongPw: 'Wrong password.',
+    shareAccess: 'Let family in without a password', sharing: 'Saving…', shared: '✓ Done. In about a minute the app works on every family phone by itself.',
+    tokenTitle: 'Replace the GitHub token', token: 'New token', setToken: 'Save token',
+    tokenHelp: 'A fine-grained token for this repo only with "Actions: Read and write". The page keeps it in scrambled form so everyone in the family can start watches.',
+    noToken: 'This phone has no token. Enter it below.',
     profileTitle: 'Your details', profileHelp: 'Stored only on this phone. When you start a watch they are encrypted so only the bot can read them.',
-    pName: 'Nickname (shown in the watch list)', pEmail: 'Email (the ticket is sent here)', pReg: 'Car plate', pPhone: 'Phone',
-    pIsik: 'Isikukood (only for the resident ticket)', pBank: 'Your bank (and a backup)', noBank: '— none —',
-    alerts: 'Alerts', alertsOn: '✓ Alerts are on for this phone.', alertsOff: 'Alerts are off.',
-    alertsBtn: '🔔 Turn on alerts', alertsDenied: 'Alerts are blocked. Allow them in Settings → Notifications → Praamid.',
-    alertsIos: 'On iPhone, alerts only work in the app added to the Home Screen:', iosSteps: ['In Safari tap Share (□↑)', 'Choose "Add to Home Screen"', 'Open Praamid from the Home Screen'],
-    alertsNone: 'This browser does not support alerts.', testAlert: '🔔 Test', testSent: 'Test sent; the alert should arrive in ~30 s.',
-    saved: '✓ Saved', needProfile: 'Fill in email and car plate.', needAlerts: 'Turn on alerts, or you will never hear about a booking.',
-    needToken: 'Enter the family password (⚙︎).', pickReason: 'praamid now needs the discount reason: pick it under "Driver\'s ticket".',
-    payTitle: 'Pay the ticket', payHint: 'The booking is held for ~14 minutes.', opening: 'Opening your bank…',
+    pName: 'Name in the watch list (public)', pEmail: 'Email, the ticket is sent here', pReg: 'Car plate', pPhone: 'Phone',
+    pIsik: 'Isikukood, only for the resident ticket', pBank: 'Bank and backup bank', noBank: 'No backup bank',
+    alerts: 'Alerts', alertsOn: '✓ Alerts are on for this phone.', alertsOff: 'Without alerts you will not hear about a booking.',
+    alertsBtn: 'Turn on alerts', alertsDenied: 'Alerts are blocked. Allow them in Settings → Notifications → Praamid.',
+    alertsIos: 'On iPhone, alerts only work in the app added to the Home Screen:', alertsNone: 'This browser does not support alerts.',
+    testAlert: 'Send a test alert', testSent: 'Test sent; the alert arrives in about 30 s.', save: 'Save', close: 'Close',
+    needProfile: 'Add your email and car plate.', needAlerts: 'Turn on alerts, or you will not hear about a booking.',
+    needToken: 'The app is not open yet.', needIsik: 'The resident ticket needs your isikukood.',
+    pickReason: 'praamid no longer sells a plain discount ticket. Pick the discount reason under the ticket.',
+    payTitle: 'Your spot is booked', payHint: 'Pay within 14 minutes or the spot is released.', opening: 'Opening your bank…',
   },
 };
 
@@ -280,22 +369,29 @@ const REPO = (() => {
   return m && p ? `${m[1]}/${p}` : 'itumi/praamid';
 })();
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Tallinn' }).format(new Date());
-const S = Object.assign({ lang: 'et', direction: 'KV', date: today(), from: '', to: '', passenger: 'taispilet', token: '', profile: {} },
+const S = Object.assign({ lang: 'et', direction: 'KV', date: today(), from: '', to: '', passenger: '', passengerChosen: false, token: '', profile: {} },
   JSON.parse(localStorage.getItem(LS) || '{}'));
 delete S.repo; // older versions stored the repo name (renamed since)
-// praamid no longer sells a plain discount/free ticket: the reason must be picked.
-const pickReason = S.passenger === 'sooduspilet' || S.passenger === 'tasuta';
-if (pickReason) S.passenger = 'taispilet';
 S.profile = Object.assign({ name: '', email: '', reg: '', phone: '', isikukood: '', banks: ['luminor'], push: null }, S.profile || {});
+if (!DIRS[S.direction]) S.direction = 'KV';
 if (S.date < today()) S.date = today();
+const hasIsik = () => /^\d{11}$/.test(S.profile.isikukood);
+const defaultTicket = () => (hasIsik() ? 'pusielanik' : 'taispilet');
+// praamid stopped selling the plain discount/free ticket; older versions stored those.
+const pickReason = (S.passenger === 'sooduspilet' || S.passenger === 'tasuta') && !hasIsik();
+if (!TICKETS.includes(S.passenger)) { S.passenger = ''; S.passengerChosen = false; }
+if (!S.passengerChosen) S.passenger = defaultTicket();
 const save = () => localStorage.setItem(LS, JSON.stringify(S));
+save();
 let events = [];
+let eventsFor = '';
 let KEYS = null;
 
 const $ = (id) => document.getElementById(id);
-const t = (k) => (T[S.lang] && T[S.lang][k]) || T.en[k] || k;
+const t = (k, ...a) => { const v = (T[S.lang] && T[S.lang][k]) ?? T.en[k] ?? k; return typeof v === 'function' ? v(...a) : v; };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hhmm = (e) => String(e.dtstart).slice(11, 16);
+const locale = () => (S.lang === 'et' ? 'et-EE' : 'en-GB');
 const msg = (el, text, cls = '') => { el.textContent = text; el.className = 'msg ' + cls; };
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -304,6 +400,8 @@ const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
 const profileReady = () => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(S.profile.email) && S.profile.reg.trim().length >= 2;
 const alertsReady = () => Boolean(S.profile.push && S.profile.push.endpoint);
+const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const asDate = (iso) => new Date(iso + 'T12:00:00Z');
 
 async function keys() {
   if (!KEYS) KEYS = await (await fetch('keys.json', { cache: 'no-cache' })).json();
@@ -324,7 +422,7 @@ function handleHash() {
 function showPay(links) {
   $('payLinks').innerHTML = links.map((l) => `<a href="${esc(l.url)}" rel="noopener">${esc(l.label)}</a>`).join('');
   $('payScreen').hidden = false;
-  if (links.length === 1) { $('payLinks').insertAdjacentHTML('beforebegin', `<p class="note">${t('opening')}</p>`); setTimeout(() => { location.href = links[0].url; }, 400); }
+  if (links.length === 1) { $('payOpening').hidden = false; setTimeout(() => { location.href = links[0].url; }, 400); }
 }
 $('payClose').onclick = () => { $('payScreen').hidden = true; };
 window.addEventListener('hashchange', handleHash);
@@ -333,23 +431,42 @@ window.addEventListener('hashchange', handleHash);
 function renderStatic() {
   document.documentElement.lang = S.lang;
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
-  document.querySelectorAll('[data-lang]').forEach((b) => b.classList.toggle('on', b.dataset.lang === S.lang));
-  $('start').textContent = t('start');
-  $('dirs').innerHTML = Object.entries(DIRS).map(([code, [a, b]]) =>
-    `<button class="dir ${code === S.direction ? 'on' : ''}" data-dir="${code}"><b>${a} → ${b}</b><span>${code}</span></button>`).join('');
-  const opt = (p) => `<option value="${p}" ${p === S.passenger ? 'selected' : ''}>${t(p)}</option>`;
-  $('passenger').innerHTML = ['taispilet', 'pusielanik'].map(opt).join('') +
-    `<optgroup label="${t('discountGroup')}">${['opilane', 'uliopilane', 'eakas', 'saatja', 'ettevotte_juht'].map(opt).join('')}</optgroup>` +
-    `<optgroup label="${t('freeGroup')}">${opt('sugav_puue')}</optgroup>`;
-  $('date').value = S.date;
-  $('date').min = today();
+  $('langBtn').textContent = S.lang === 'et' ? 'EN' : 'ET';
+  $('passenger').innerHTML = TICKETS.map((p) => `<option value="${p}" ${p === S.passenger ? 'selected' : ''}>${esc(t(p))}</option>`).join('');
+  renderCrossing();
+  renderDays();
   renderSetup();
   renderEvents();
+}
+
+function renderCrossing() {
+  const [a, b] = DIRS[S.direction];
+  $('fromHarbor').textContent = a;
+  $('toHarbor').textContent = b;
+  document.querySelectorAll('[data-island]').forEach((el) => el.classList.toggle('on', el.dataset.island === ISLAND[S.direction]));
+  const e = events.find((x) => x.dtend);
+  const mins = e ? Math.round((new Date(e.dtend) - new Date(e.dtstart)) / 60000) : 0;
+  $('lane').textContent = mins > 0 && mins < 300 ? t('crossing', mins) : '';
+}
+
+function renderDays() {
+  const start = today();
+  const list = Array.from({ length: 14 }, (_, i) => addDays(start, i));
+  if (!list.includes(S.date)) list.push(S.date);
+  const wd = new Intl.DateTimeFormat(locale(), { weekday: 'short', timeZone: 'UTC' });
+  $('days').innerHTML = list.map((d, i) => {
+    const label = i === 0 ? t('today') : i === 1 ? t('tomorrow') : wd.format(asDate(d));
+    return `<button class="day ${d === S.date ? 'on' : ''}" data-day="${d}"><span>${esc(label)}</span><b>${Number(d.slice(8))}</b></button>`;
+  }).join('') + `<label class="day cal" aria-label="Other date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><input type="date" id="date" min="${start}" value="${S.date}"></label>`;
+  $('date').onchange = (e) => { if (e.target.value && e.target.value >= today()) pickDay(e.target.value); };
+  const on = $('days').querySelector('.day.on');
+  if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 
 function renderSetup() {
   const steps = { stepToken: Boolean(S.token), stepProfile: profileReady(), stepAlerts: alertsReady() };
   for (const [id, ok] of Object.entries(steps)) $(id).classList.toggle('done', ok);
+  $('stepToken').hidden = Boolean(S.token); // nothing to do here once the app is open
   // iPhone: alerts need the Home Screen app, which has its own storage, so do that first.
   const needHome = isIOS && !standalone() && !alertsReady();
   $('stepHome').hidden = !needHome;
@@ -361,8 +478,65 @@ function showHomeSteps() {
   $('homeSteps').hidden = false;
 }
 
-// ── family password: docs/vault.json holds the GitHub token, locked with it ─
-const PW_ITER = 600000;
+function renderEvents() {
+  const now = Date.now();
+  const title = new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(asDate(S.date));
+  $('dayTitle').textContent = title.charAt(0).toUpperCase() + title.slice(1);
+  const selected = events.filter((e) => S.from && hhmm(e) >= S.from && hhmm(e) <= (S.to || S.from)).length;
+  $('hint').textContent = selected ? t('hintSel', selected) : t('hintPick');
+  const max = Math.max(1, ...events.map((e) => (e.capacities ? e.capacities.sv : 0)));
+  $('deps').innerHTML = !events.length ? `<div class="empty">${eventsFor === S.direction + S.date ? t('none') : '…'}</div>` : events.map((e) => {
+    const time = hhmm(e), sv = e.capacities ? e.capacities.sv : 0;
+    const past = new Date(e.dtstart).getTime() < now;
+    const sel = S.from && time >= S.from && time <= (S.to || S.from);
+    return `<button class="dep ${sv > 0 ? '' : 'full'} ${past ? 'past' : ''} ${sel ? 'sel' : ''}" data-time="${time}" ${past ? 'disabled' : ''} aria-pressed="${sel ? 'true' : 'false'}">
+      <span class="tm">${time}</span><span class="deck"><i style="width:${sv > 0 ? Math.max(4, Math.round((sv / max) * 100)) : 0}%"></i></span>
+      <span class="n">${sv > 0 ? sv : t('full')}</span></button>`;
+  }).join('');
+  renderAction();
+}
+
+function renderAction() {
+  const btn = $('start');
+  if (btn.dataset.busy) return;
+  btn.textContent = !S.from ? t('watchAll') : (!S.to || S.to === S.from) ? t('watchOne', S.from) : t('watchRange', S.from, S.to);
+}
+
+async function loadEvents() {
+  const key = S.direction + S.date;
+  try {
+    const r = await fetch(`${API}?direction=${S.direction}&departure-date=${S.date}&time-shift=0`);
+    if (!r.ok) throw new Error(r.status);
+    const items = ((await r.json()).items || []).sort((a, b) => a.dtstart.localeCompare(b.dtstart));
+    if (key !== S.direction + S.date) return; // the person moved on meanwhile
+    events = items; eventsFor = key;
+    $('updated').textContent = `${t('updated')} ${new Date().toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}`;
+  } catch (e) {
+    if (key !== S.direction + S.date) return;
+    events = []; eventsFor = key;
+    $('updated').textContent = t('loadErr');
+  }
+  renderCrossing();
+  renderEvents();
+}
+
+function setDirection(dir) {
+  if (dir === S.direction) return;
+  S.direction = dir; S.from = S.to = ''; events = []; eventsFor = ''; save();
+  renderCrossing(); renderEvents(); loadEvents();
+}
+function pickDay(d) {
+  S.date = d; S.from = S.to = ''; events = []; eventsFor = ''; save();
+  renderDays(); renderEvents(); loadEvents();
+}
+
+// ── access: docs/vault.json holds the GitHub token the page needs ───────────
+// Shared with the family it is locked with the built-in FAMILY key, which only
+// keeps GitHub's leak scanner from revoking it: anyone reading this page could
+// unscramble it, and the token can only start/cancel watches on this repo.
+// An older vault may be locked with a real password instead.
+const FAMILY = 'praamid-family-v1';
+const VAULT_ITER = 100000;
 let VAULT; // undefined = not loaded, null = none yet
 async function vault() {
   if (VAULT === undefined) {
@@ -376,46 +550,34 @@ async function pwKey(pw, salt, iter) {
 }
 async function lockToken(token, pw) {
   const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await pwKey(pw, salt, PW_ITER), new TextEncoder().encode(token));
-  return { v: 1, kdf: 'PBKDF2-SHA256', iter: PW_ITER, salt: b64(salt), iv: b64(iv), data: b64(ct) };
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await pwKey(pw, salt, VAULT_ITER), new TextEncoder().encode(token));
+  return { v: 1, kdf: 'PBKDF2-SHA256', iter: VAULT_ITER, salt: b64(salt), iv: b64(iv), data: b64(ct) };
 }
-async function unlockToken(pw) {
+async function unlockToken(pw, v) {
+  const key = await pwKey(pw, unb64(v.salt), v.iter);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(v.iv) }, key, unb64(v.data)));
+}
+// Open the app by itself when the token is shared with the family.
+async function autoUnlock() {
+  if (S.token) return;
   const v = await vault();
-  if (!v) throw new Error(t('noVault'));
-  try {
-    const key = await pwKey(pw, unb64(v.salt), v.iter);
-    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(v.iv) }, key, unb64(v.data)));
-  } catch (_) { throw new Error(t('wrongPw')); }
+  if (!v) return;
+  try { S.token = await unlockToken(FAMILY, v); } catch (_) { return; }
+  save(); renderSetup(); loadRuns();
 }
-
-function renderEvents() {
-  const now = Date.now();
-  const times = events.map(hhmm);
-  const opts = (sel, emptyLabel) => `<option value="">${emptyLabel}</option>` +
-    [...new Set([...times, sel].filter(Boolean))].sort().map((x) => `<option ${x === sel ? 'selected' : ''}>${x}</option>`).join('');
-  $('from').innerHTML = opts(S.from, t('first'));
-  $('to').innerHTML = opts(S.to, t('last'));
-  if (!events.length) { $('deps').innerHTML = `<div class="empty">${t('none')}</div>`; return; }
-  $('deps').innerHTML = events.map((e) => {
-    const time = hhmm(e), sv = e.capacities ? e.capacities.sv : 0;
-    const past = new Date(e.dtstart).getTime() < now;
-    const sel = (!S.from || time >= S.from) && (!S.to || time <= S.to) && (S.from || S.to);
-    return `<button class="dep ${sv > 0 ? '' : 'full'} ${past ? 'past' : ''} ${sel ? 'sel' : ''}" data-time="${time}">
-      <b>${time}</b><small>${past ? t('past') : sv > 0 ? `${sv} ${t('spots')}` : t('full')}</small></button>`;
-  }).join('');
-}
-
-async function loadEvents() {
-  try {
-    const r = await fetch(`${API}?direction=${S.direction}&departure-date=${S.date}&time-shift=0`);
-    if (!r.ok) throw new Error(r.status);
-    events = ((await r.json()).items || []).sort((a, b) => a.dtstart.localeCompare(b.dtstart));
-    $('updated').textContent = `${t('updated')} ${new Date().toLocaleTimeString(S.lang === 'et' ? 'et-EE' : 'en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
-  } catch (e) {
-    events = [];
-    $('updated').textContent = t('loadErr');
+let familyShared = null;
+async function isShared() {
+  if (familyShared === null) {
+    const v = await vault();
+    familyShared = false;
+    if (v) { try { await unlockToken(FAMILY, v); familyShared = true; } catch (_) {} }
   }
-  renderEvents();
+  return familyShared;
+}
+async function shareToken(token) {
+  const locked = await lockToken(token, FAMILY);
+  await gh('/actions/workflows/set-password.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { vault: JSON.stringify(locked) } }) }, token);
+  S.token = token; save(); VAULT = locked; familyShared = true;
 }
 
 // ── profile + alerts ────────────────────────────────────────────────────────
@@ -430,22 +592,27 @@ function fillProfileForm() {
 }
 function readProfileForm() {
   const p = S.profile;
+  const hadIsik = hasIsik();
   p.name = $('pName').value.trim().replace(/[^\p{L}\p{N} ._-]/gu, '').slice(0, 20);
   p.email = $('pEmail').value.trim(); p.reg = $('pReg').value.trim().toUpperCase().replace(/\s+/g, '');
-  p.phone = $('pPhone').value.trim(); p.isikukood = $('pIsik').value.trim();
+  p.phone = $('pPhone').value.trim(); p.isikukood = $('pIsik').value.replace(/\D/g, '');
   p.banks = [$('pBank1').value, $('pBank2').value].filter((b, i, a) => b && a.indexOf(b) === i);
+  // A newly entered isikukood means a resident: make that the ticket.
+  if (hasIsik() && !hadIsik) { S.passenger = 'pusielanik'; S.passengerChosen = false; }
+  if (!S.passengerChosen) S.passenger = defaultTicket();
+  $('passenger').value = S.passenger;
   save(); renderSetup();
 }
 function renderAlertsBox() {
   const box = $('alertsBox');
-  if (alertsReady()) { box.innerHTML = `<p class="note">${t('alertsOn')}</p>`; return; }
+  if (alertsReady()) { box.innerHTML = `<p class="note ok">${t('alertsOn')}</p>`; return; }
   if (isIOS && !standalone()) {
     box.innerHTML = `<p class="note">${t('alertsIos')}</p><ol class="steps">${T[S.lang].iosSteps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>`;
     return;
   }
   if (!pushSupported()) { box.innerHTML = `<p class="note">${t('alertsNone')}</p>`; return; }
   if (Notification.permission === 'denied') { box.innerHTML = `<p class="note">${t('alertsDenied')}</p>`; return; }
-  box.innerHTML = `<p class="note">${t('alertsOff')}</p><button class="btn3" id="enableAlerts">${t('alertsBtn')}</button>`;
+  box.innerHTML = `<p class="note">${t('alertsOff')}</p><button class="btn beam" id="enableAlerts" style="margin-top:8px">${t('alertsBtn')}</button>`;
   $('enableAlerts').onclick = enableAlerts;
 }
 async function enableAlerts() {
@@ -511,36 +678,52 @@ async function dispatch(inputs) {
   });
 }
 
+// Run titles look like "👀 Mari · KV 2026-12-20 16:00–18:00 (eakas) · round 1".
+function describeRun(r) {
+  const m = String(r.display_title).match(/^\S+\s+(?:(.+?) · )?([A-Z]{2}) (\d{4}-\d{2}-\d{2}) (\S+)–(\S+) \((\w+)\)/);
+  if (!m || !DIRS[m[2]]) return { title: r.display_title, sub: '' };
+  const [, who, dir, date, from, to, pax] = m;
+  const day = new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' }).format(asDate(date));
+  const times = from === 'first' && to === 'last' ? t('anyTime') : from === to ? from : `${from === 'first' ? '' : from}–${to === 'last' ? '' : to}`;
+  return { title: `${DIRS[dir][0]} → ${DIRS[dir][1]}`, sub: [day, times, who, T[S.lang][pax] ? t(pax) : ''].filter(Boolean).join(', ') };
+}
+
 async function loadRuns() {
+  if (!S.token) { $('activeBox').hidden = true; $('pastBox').hidden = true; return; }
   let runs;
   try {
-    runs = (await gh('/actions/workflows/watch.yml/runs?per_page=15')).workflow_runs || [];
+    runs = (await gh('/actions/workflows/watch.yml/runs?per_page=20')).workflow_runs || [];
   } catch (e) {
-    $('runs').innerHTML = `<div class="empty">${esc(e.message)}</div>`;
+    $('activeBox').hidden = false;
+    $('activeRuns').innerHTML = `<div class="empty">${esc(e.message)}</div>`;
     return;
   }
+  runs = runs.filter((r) => r.display_title.startsWith('👀'));
   const active = runs.filter((r) => r.status !== 'completed');
-  const recent = runs.filter((r) => r.status === 'completed').slice(0, 4);
+  const past = runs.filter((r) => r.status === 'completed').slice(0, 5);
   const row = (r) => {
     const live = r.status !== 'completed';
     const state = live ? (r.status === 'in_progress' ? 'searching' : 'queued') : (r.conclusion || 'success');
     const dot = live ? 'live' : r.conclusion === 'success' ? 'ok' : r.conclusion === 'cancelled' ? 'cx' : 'bad';
-    const when = new Date(r.run_started_at || r.created_at).toLocaleString(S.lang === 'et' ? 'et-EE' : 'en-GB', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
-    return `<div class="run"><span class="dot ${dot}"></span><div class="t"><div>${esc(r.display_title)}</div>
-      <small>${t(state)} · ${when} · <a href="${esc(r.html_url)}" target="_blank" rel="noopener">${t('logs')}</a></small></div>
-      ${live && S.token ? `<button data-cancel="${r.id}">${t('cancel')}</button>` : ''}</div>`;
+    const d = describeRun(r);
+    return `<div class="run"><span class="dot ${dot}"></span><div class="t"><b>${esc(d.title)}</b>
+      <small>${esc(d.sub)}${d.sub ? ', ' : ''}<a href="${esc(r.html_url)}" target="_blank" rel="noopener">${t(state)}</a></small></div>
+      ${live ? `<button data-cancel="${r.id}">${t('cancel')}</button>` : ''}</div>`;
   };
-  $('runs').innerHTML = (active.length ? active.map(row).join('') : `<div class="empty">${t('noRuns')}</div>`) + recent.map(row).join('');
+  $('activeBox').hidden = !active.length;
+  $('activeRuns').innerHTML = active.map(row).join('');
+  $('pastBox').hidden = !past.length;
+  $('pastRuns').innerHTML = past.map(row).join('');
 }
 
 // ── events ──────────────────────────────────────────────────────────────────
 document.addEventListener('click', async (ev) => {
   const el = ev.target.closest('button');
   if (!el) return;
-  if (el.dataset.lang) { S.lang = el.dataset.lang; save(); renderStatic(); loadRuns(); }
-  else if (el.dataset.open === 'profile') openProfile();
+  if (el.dataset.open === 'profile') openProfile();
   else if (el.dataset.open === 'settings') openSettings();
-  else if (el.dataset.dir) { S.direction = el.dataset.dir; S.from = S.to = ''; save(); renderStatic(); loadEvents(); }
+  else if (el.dataset.island) { if (el.dataset.island !== ISLAND[S.direction]) setDirection(OTHER_ISLAND[S.direction]); }
+  else if (el.dataset.day) pickDay(el.dataset.day);
   else if (el.dataset.time) {
     const x = el.dataset.time;
     if (S.from && S.from === S.to && x !== S.from) { if (x < S.from) S.from = x; else S.to = x; }
@@ -555,18 +738,9 @@ document.addEventListener('click', async (ev) => {
   }
 });
 
-const shiftDay = (n) => {
-  const d = new Date(S.date + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n);
-  const next = d.toISOString().slice(0, 10);
-  if (next < today()) return;
-  S.date = next; S.from = S.to = ''; save(); $('date').value = S.date; loadEvents();
-};
-$('prevDay').onclick = () => shiftDay(-1);
-$('nextDay').onclick = () => shiftDay(1);
-$('date').onchange = (e) => { if (e.target.value) { S.date = e.target.value; S.from = S.to = ''; save(); loadEvents(); } };
-$('from').onchange = (e) => { S.from = e.target.value; save(); renderEvents(); };
-$('to').onchange = (e) => { S.to = e.target.value; save(); renderEvents(); };
-$('passenger').onchange = (e) => { S.passenger = e.target.value; save(); };
+$('swap').onclick = () => { $('swap').classList.toggle('turn'); setDirection(SWAP[S.direction]); };
+$('langBtn').onclick = () => { S.lang = S.lang === 'et' ? 'en' : 'et'; save(); renderStatic(); loadRuns(); };
+$('passenger').onchange = (e) => { S.passenger = e.target.value; S.passengerChosen = S.passenger !== defaultTicket(); save(); msg($('msg'), ''); };
 $('refreshRuns').onclick = loadRuns;
 $('showHomeSteps').onclick = showHomeSteps;
 
@@ -576,16 +750,16 @@ $('start').onclick = async () => {
   if (!S.token) { msg($('msg'), t('needToken'), 'err'); openSettings(); return; }
   if (!profileReady()) { msg($('msg'), t('needProfile'), 'err'); openProfile(); return; }
   if (!alertsReady()) { msg($('msg'), t('needAlerts'), 'err'); openProfile(); return; }
-  if (S.passenger === 'pusielanik' && !/^\d{11}$/.test(S.profile.isikukood)) { msg($('msg'), t('pIsik'), 'err'); openProfile(); return; }
-  btn.disabled = true; btn.textContent = t('starting');
+  if (S.passenger === 'pusielanik' && !hasIsik()) { msg($('msg'), t('needIsik'), 'err'); openProfile(); return; }
+  btn.disabled = true; btn.dataset.busy = '1'; btn.textContent = t('starting');
   try {
-    await dispatch({ direction: S.direction, date: S.date, from: S.from, to: S.to, passenger: S.passenger, mode: 'watch', round: '0' });
+    await dispatch({ direction: S.direction, date: S.date, from: S.from, to: S.to || S.from, passenger: S.passenger, mode: 'watch', round: '0' });
     msg($('msg'), t('started'), 'ok');
     setTimeout(loadRuns, 3000); setTimeout(loadRuns, 9000);
   } catch (e) {
     msg($('msg'), e.message, 'err');
   } finally {
-    btn.disabled = false; btn.textContent = t('start');
+    btn.disabled = false; delete btn.dataset.busy; renderAction();
   }
 };
 
@@ -605,14 +779,23 @@ $('testAlert').onclick = async () => {
   } catch (e) { msg($('profileMsg'), e.message, 'err'); }
 };
 
-async function openSettings() {
-  $('password').value = ''; $('newPassword').value = ''; $('token').value = '';
-  msg($('settingsMsg'), ''); msg($('pwMsg'), '');
-  $('settings').showModal();
+async function renderAccess() {
   const v = await vault();
-  $('unlockState').textContent = S.token ? t('unlocked') : v ? t('locked') : t('noVault');
-  $('unlockState').className = S.token ? 'note ok' : 'note';
-  $('settings').querySelector('details').open = !v;
+  const shared = await isShared();
+  const lines = [];
+  if (S.token) lines.push(t('accessOk'));
+  if (shared) lines.push(t('accessShared'));
+  if (!S.token) lines.push(v && !shared ? t('accessPw') : t('accessNone'));
+  $('accessState').textContent = lines.join(' ');
+  $('accessState').className = S.token ? 'note ok' : 'note';
+  $('unlockForm').hidden = Boolean(S.token) || !v || shared;
+  $('shareAccess').hidden = !S.token || shared;
+}
+async function openSettings() {
+  $('password').value = ''; $('token').value = '';
+  msg($('settingsMsg'), ''); msg($('tokenMsg'), '');
+  $('settings').showModal();
+  await renderAccess();
 }
 $('openSettings').onclick = openSettings;
 $('closeSettings').onclick = () => $('settings').close();
@@ -621,32 +804,36 @@ $('unlockForm').onsubmit = async (ev) => {
   const btn = $('unlock');
   btn.disabled = true; msg($('settingsMsg'), '…');
   try {
-    S.token = await unlockToken($('password').value.trim()); save();
-    msg($('settingsMsg'), t('unlocked'), 'ok');
-    renderSetup(); loadRuns();
-    setTimeout(() => $('settings').close(), 700);
+    S.token = await unlockToken($('password').value.trim(), await vault()).catch(() => { throw new Error(t('wrongPw')); });
+    save(); msg($('settingsMsg'), '');
+    renderSetup(); loadRuns(); await renderAccess();
   } catch (e) { msg($('settingsMsg'), e.message, 'err'); }
   finally { btn.disabled = false; }
 };
-$('setPassword').onclick = async () => {
-  const pw = $('newPassword').value.trim(), token = $('token').value.trim() || S.token;
-  if (pw.length < 10) { msg($('pwMsg'), t('pwShort'), 'err'); return; }
-  if (!token) { msg($('pwMsg'), t('token'), 'err'); return; }
-  $('setPassword').disabled = true; msg($('pwMsg'), '…');
-  try {
-    const locked = await lockToken(token, pw);
-    await gh('/actions/workflows/set-password.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { vault: JSON.stringify(locked) } }) }, token);
-    S.token = token; save(); VAULT = locked;
-    msg($('pwMsg'), t('pwSaved'), 'ok'); renderSetup(); loadRuns();
-  } catch (e) { msg($('pwMsg'), e.message, 'err'); }
-  finally { $('setPassword').disabled = false; }
+$('shareAccess').onclick = async () => {
+  const btn = $('shareAccess');
+  btn.disabled = true; msg($('settingsMsg'), t('sharing'));
+  try { await shareToken(S.token); msg($('settingsMsg'), t('shared'), 'ok'); await renderAccess(); }
+  catch (e) { msg($('settingsMsg'), e.message, 'err'); }
+  finally { btn.disabled = false; }
 };
+$('setToken').onclick = async () => {
+  const token = $('token').value.trim();
+  if (!token) { msg($('tokenMsg'), t('noToken'), 'err'); return; }
+  $('setToken').disabled = true; msg($('tokenMsg'), t('sharing'));
+  try { await shareToken(token); $('token').value = ''; msg($('tokenMsg'), t('shared'), 'ok'); renderSetup(); loadRuns(); await renderAccess(); }
+  catch (e) { msg($('tokenMsg'), e.message, 'err'); }
+  finally { $('setToken').disabled = false; }
+};
+// Tapping the dimmed area closes a sheet.
+document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
 
 handleHash();
 renderStatic();
-if (pickReason) { save(); msg($('msg'), t('pickReason'), 'err'); }
+if (pickReason) msg($('msg'), t('pickReason'), 'err');
 loadEvents();
 loadRuns();
+autoUnlock();
 syncPush();
 setInterval(() => { if (!document.hidden) loadEvents(); }, 30000);
 setInterval(() => { if (!document.hidden) loadRuns(); }, 45000);

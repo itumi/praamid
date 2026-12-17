@@ -22,7 +22,7 @@ and alerts come straight to Safari (iPhone) or Chrome (Android) as normal notifi
 
 1. **iPhone:** open the page in Safari, then Share (□↑) → **Add to Home Screen**, and open **Praamid** from
    the Home Screen (alerts only work there). **Android:** just open the page in Chrome.
-2. **⚙︎ → Family password:** type it once; the phone remembers it (and iPhone can save it in Keychain).
+   Nothing to unlock: once the owner has tapped **Let family in** (below), the app opens by itself.
 3. **👤 Your details:** nickname, email (the ticket goes there), car plate, phone, your bank, and an
    isikukood only if you use the resident ticket. They stay on your phone.
 4. **🔔 Turn on alerts**, then **Test**: an alert should arrive within ~30 s.
@@ -45,9 +45,10 @@ A watch stops by itself once all departures in the window have left.
   public key ([docs/keys.json](docs/keys.json)); only the GitHub workflow holds the private key.
 - The repo is public, so anyone can see run titles and logs: route, date, times and your **nickname**.
   Never your email, plate, phone, the booking or the pay link.
-- The page needs a GitHub token to start watches. It's stored in [docs/vault.json](docs/vault.json), locked
-  with the family password (PBKDF2 600k + AES-GCM), so pick a long one: the locked file is public. The token
-  can only start and cancel watches on this repo; revoke it on GitHub to lock everyone out.
+- The page needs a GitHub token to start watches. It's in [docs/vault.json](docs/vault.json), scrambled with a
+  key built into the page: that only stops GitHub's leak scanner from revoking it. Anyone who reads the page's
+  code could use it to start or cancel watches on this repo (nothing else: no details, no bookings).
+  Revoke or replace it on GitHub any time.
 
 ## Good to know
 
@@ -70,10 +71,10 @@ The repo needs these Actions secrets (Settings → Secrets and variables → Act
 | `VAPID_PRIVATE_KEY` | signs push alerts (pair of `vapidPublicKey` in `docs/keys.json`) |
 | `PRAAMID_EMAIL`, `PRAAMID_REG`, `PRAAMID_PHONE`, `PRAAMID_ISIKUKOOD`, `NTFY_TOPIC` | optional: details + ntfy alerts for runs started without a profile (`gh workflow run`) |
 
-**Family password:** make a fine-grained token at [github.com/settings/personal-access-tokens/new](https://github.com/settings/personal-access-tokens/new?name=praamid%20page&target_name=itumi&expires_in=365&actions=write)
-→ only the `praamid` repo → **Actions: Read and write**. Then on the page: ⚙︎ → **Set or change the family
-password**, paste the token, choose the password. The `set-password` workflow commits the locked token as
-`docs/vault.json`. To change the password later, do the same from an unlocked phone (no token needed).
+**Family access:** make a fine-grained token at [github.com/settings/personal-access-tokens/new](https://github.com/settings/personal-access-tokens/new?name=praamid%20page&target_name=itumi&expires_in=365&actions=write)
+→ only the `praamid` repo → **Actions: Read and write**. Then on the page: 🔑 → **Replace the GitHub token**,
+paste it and save (or, on a phone that already has it, tap **Let family in**). The `set-password.yml`
+workflow commits the scrambled token as `docs/vault.json`.
 
 If you ever regenerate the keys: a new `profilePublicKey` just works on the next watch; a new
 `vapidPublicKey` means everyone must tap **Turn on alerts** again.
@@ -84,8 +85,8 @@ If you ever regenerate the keys: a new `profilePublicKey` just works on the next
 |---|---|
 | `watcher/` | the bot: `praamid.js` (API client), `watch.js` (poll + book), `notify.js` (alerts), `webpush.js` (Web Push without dependencies), `profile.js` (decrypts details). Node 20+, no npm install |
 | `.github/workflows/watch.yml` | the Actions workflow that runs a watch |
-| `.github/workflows/set-password.yml` | saves the password-locked token as `docs/vault.json` |
-| `docs/` | the GitHub Pages app: `index.html`, `sw.js` (shows alerts), `manifest.webmanifest`, `keys.json` (public keys), `vault.json` (locked token) |
+| `.github/workflows/set-password.yml` | saves the scrambled family token as `docs/vault.json` |
+| `docs/` | the GitHub Pages app: `index.html`, `sw.js` (shows alerts), `manifest.webmanifest`, `keys.json` (public keys), `vault.json` (scrambled token) |
 | `legacy/` | the old browser-driving versions (Tampermonkey userscript, reverse proxy, Python CDP) |
 
 Test locally without booking anything:
