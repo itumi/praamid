@@ -49,6 +49,12 @@ There are no tests, linters, or build step.
   bank's `url` from `GET /online/payment-gateway/methods` (one payment, several bank buttons).
 - Passenger ticket codes: R01 full, R02 discount, R04 free, R03 resident (needs `personCodes` = isikukood).
 - POST endpoints have no CORS preflight support (OPTIONS → 405), so booking can't run in the browser.
+- Card / Apple Pay / Google Pay can't be offered off praamid.ee (tried 2026-12): praamid uses the maksekeskus
+  Checkout widget, whose card iframe (`cc.maksekeskus.ee`) sends `frame-ancestors payment.maksekeskus.ee
+  praamid.ee www.praamid.ee`, and the widget only returns a `paymentToken` that praamid's page must POST to
+  `/online/payment-gateway/payments` before the card is charged. The praamid checkout reads the booking
+  only from its own localStorage (`bookingUid`, `customerContact`), so there is no deep link either.
+  Bank links are the only off-site payment path.
 
 These were found by reading praamid's Angular bundle (`/portal/chunk-*.js`). If booking breaks, re-check
 the bundle for changed endpoints or body shape.
