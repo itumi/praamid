@@ -34,21 +34,31 @@
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
   /* ── the crossing ─────────────────────────────────────────────── */
-  .crossing { background: var(--sea); color: #fff; padding: calc(var(--top) + 28px) 0 26px; }
-  .bar-top { display: flex; align-items: center; gap: 6px; }
-  .islands { display: flex; background: var(--sea-2); border-radius: 999px; padding: 3px; margin-right: auto; }
-  .islands button { border: 0; background: none; color: #B8CDD6; padding: 6px 14px; border-radius: 999px; font-size: 15px; font-weight: 600; }
-  .islands button.on { background: #fff; color: var(--sea); }
-  .icon { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--sea-2); color: #fff; display: grid; place-items: center; padding: 0; font-size: 13px; font-weight: 700; }
-  .icon svg { width: 20px; height: 20px; }
-  .route { display: grid; grid-template-columns: 1fr auto; align-items: center; margin-top: 26px; }
-  .harbor { font-family: var(--sign); font-weight: 700; font-size: 44px; line-height: 1; letter-spacing: -.01em; }
-  .harbor small { display: block; font: 500 14px/1.3 var(--text); color: #9FBACA; letter-spacing: 0; margin-bottom: 4px; }
-  .lane { display: flex; align-items: center; gap: 10px; margin: 12px 0 12px 2px; color: #9FBACA; font-size: 14px; min-height: 34px; }
-  .lane::before { content: ""; width: 2px; height: 34px; background: repeating-linear-gradient(var(--sea-line) 0 5px, transparent 5px 10px); margin-left: 12px; }
-  .swap { width: 52px; height: 52px; border-radius: 50%; border: 1.5px solid var(--sea-line); background: none; color: #fff; display: grid; place-items: center; }
-  .swap svg { width: 24px; height: 24px; transition: transform .35s ease; }
+  .crossing { background: var(--sea); color: #fff; padding: calc(var(--top) + 10px) 0 14px; }
+  .bar-top { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+  .brand { font-family: var(--sign); font-weight: 700; font-size: 22px; margin-right: auto; letter-spacing: .01em; }
+  .icon { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--sea-2); color: #fff; display: grid; place-items: center; padding: 0; font-size: 12px; font-weight: 700; }
+  .icon svg { width: 19px; height: 19px; }
+  .route-row { display: flex; gap: 8px; }
+  .route { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 22px 1fr; align-items: center; gap: 8px; border: 0; border-radius: 16px;
+           background: var(--sea-2); color: #fff; padding: 10px 14px; text-align: left; }
+  .route > svg, .rt > svg { width: 22px; height: 22px; color: #9FBACA; }
+  .leg { min-width: 0; }
+  .leg b { display: block; font-family: var(--sign); font-weight: 700; font-size: 24px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .leg small { display: block; font-size: 12px; color: #9FBACA; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .leg.to { text-align: right; }
+  .swap { flex: 0 0 52px; border: 0; border-radius: 16px; background: var(--sea-2); color: #fff; display: grid; place-items: center; }
+  .swap svg { width: 22px; height: 22px; transition: transform .35s ease; }
   .swap.turn svg { transform: rotate(180deg); }
+  .rt { display: grid; grid-template-columns: 1fr 22px 1fr; align-items: center; gap: 8px; width: 100%; border: 0; border-top: 1px solid var(--rule);
+        background: none; padding: 14px 6px; text-align: left; color: var(--ink); }
+  .rt:first-of-type { border-top: 0; }
+  .rt > svg { color: var(--fog); }
+  .rt b { display: block; font-size: 18px; }
+  .rt small { display: block; font-size: 13px; color: var(--fog); }
+  .rt .to { text-align: right; }
+  .rt.on { background: var(--ice); border-radius: 12px; color: #1F5F8B; }
+  .rt.on > svg { color: #1F5F8B; }
 
   /* ── days ─────────────────────────────────────────────────────── */
   .days { display: flex; gap: 8px; overflow-x: auto; padding: 18px 20px 4px; scroll-padding-inline: 20px; margin: 0 auto; max-width: 560px; scrollbar-width: none; scroll-snap-type: x proximity; }
@@ -173,21 +183,18 @@
 <header class="crossing">
   <div class="wrap">
     <div class="bar-top">
-      <div class="islands">
-        <button data-island="saare">Saaremaa</button>
-        <button data-island="hiiu">Hiiumaa</button>
-      </div>
+      <span class="brand">Praamid</span>
       <button class="icon" id="langBtn" aria-label="Language"></button>
       <button class="icon" id="openProfile" aria-label="Your details"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
       <button class="icon" id="openSettings" aria-label="Access"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg></button>
     </div>
-    <div class="route">
-      <div>
-        <div class="harbor"><small data-t="from"></small><span id="fromHarbor"></span></div>
-        <div class="lane" id="lane"></div>
-        <div class="harbor"><small data-t="to"></small><span id="toHarbor"></span></div>
-      </div>
-      <button class="swap" id="swap" aria-label="Swap direction"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4v16M8 20l-4-4M8 20l4-4M16 20V4M16 4l-4 4M16 4l4 4"/></svg></button>
+    <div class="route-row">
+      <button class="route" id="openRoutes" aria-haspopup="dialog">
+        <span class="leg"><b id="fromHarbor"></b><small id="fromRegion"></small></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M14 6l6 6-6 6"/></svg>
+        <span class="leg to"><b id="toHarbor"></b><small id="toRegion"></small></span>
+      </button>
+      <button class="swap" id="swap" aria-label="Swap direction"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg></button>
     </div>
   </div>
 </header>
@@ -230,6 +237,11 @@
     </div>
   </div>
 </div>
+
+<dialog id="routes"><div class="sheet">
+  <h3 data-t="direction"></h3>
+  <div id="routeList"></div>
+</div></dialog>
 
 <dialog id="profile"><div class="sheet">
   <h3 data-t="profileTitle"></h3>
@@ -285,14 +297,16 @@
 const API = 'https://www.praamid.ee/online/events';
 const DIRS = { KV: ['Kuivastu', 'Virtsu'], VK: ['Virtsu', 'Kuivastu'], HR: ['Heltermaa', 'Rohuküla'], RH: ['Rohuküla', 'Heltermaa'] };
 const SWAP = { KV: 'VK', VK: 'KV', HR: 'RH', RH: 'HR' };
-const ISLAND = { KV: 'saare', VK: 'saare', HR: 'hiiu', RH: 'hiiu' };
-const OTHER_ISLAND = { KV: 'HR', VK: 'RH', HR: 'KV', RH: 'VK' };
+// Regions under each port, as praamid.ee labels them; routes in praamid's order.
+const REGION = { Kuivastu: 'rSaare', Virtsu: 'rMandri', Heltermaa: 'rHiiu', 'Rohuküla': 'rMandri' };
+const ROUTE_ORDER = ['HR', 'RH', 'KV', 'VK'];
+const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M14 6l6 6-6 6"/></svg>';
 const TICKETS = ['taispilet', 'pusielanik', 'opilane', 'uliopilane', 'eakas', 'saatja', 'ettevotte_juht', 'sugav_puue'];
 const BANKS = { luminor: 'Luminor', swedbank: 'Swedbank', seb: 'SEB', lhv: 'LHV', krediidipank: 'Coop Pank', citadele: 'Citadele', bigbank: 'Bigbank', revolut: 'Revolut', wise: 'Wise', n26: 'N26', paysera: 'Paysera' };
 const PAY_HOSTS = ['payment.maksekeskus.ee'];
 const T = {
   et: {
-    from: 'Kust', to: 'Kuhu', crossing: (m) => `sõit ~${m} min`, today: 'Täna', tomorrow: 'Homme',
+    direction: 'Suund', rSaare: 'Muhu ja Saaremaa', rHiiu: 'Hiiumaa', rMandri: 'Mandri-Eesti', today: 'Täna', tomorrow: 'Homme',
     hintPick: 'Puuduta sobivaid väljumisi. Bot broneerib neist esimese, kus vabaneb autokoht.',
     hintSel: (n) => n === 1 ? 'Valitud 1 väljumine. Puuduta teist, et valida vahemik.' : `Valitud ${n} väljumist. Puuduta mõnda, et alustada uuesti.`,
     full: 'täis', none: 'Sel päeval väljumisi pole.', loadErr: 'praamid.ee ei vasta, proovin uuesti.', updated: 'uuendatud',
@@ -326,7 +340,7 @@ const T = {
     payTitle: 'Koht on broneeritud', payHint: 'Maksa 14 minuti jooksul, muidu koht vabaneb.', opening: 'Avan panga…',
   },
   en: {
-    from: 'From', to: 'To', crossing: (m) => `~${m} min crossing`, today: 'Today', tomorrow: 'Tomorrow',
+    direction: 'Direction', rSaare: 'Muhu and Saaremaa', rHiiu: 'Hiiumaa', rMandri: 'Mainland Estonia', today: 'Today', tomorrow: 'Tomorrow',
     hintPick: 'Tap the departures that suit you. The bot books the first one where a car spot opens.',
     hintSel: (n) => n === 1 ? '1 departure picked. Tap another to pick a range.' : `${n} departures picked. Tap any to start over.`,
     full: 'full', none: 'No departures on this day.', loadErr: 'praamid.ee is not answering, retrying.', updated: 'updated',
@@ -441,12 +455,12 @@ function renderStatic() {
 
 function renderCrossing() {
   const [a, b] = DIRS[S.direction];
-  $('fromHarbor').textContent = a;
-  $('toHarbor').textContent = b;
-  document.querySelectorAll('[data-island]').forEach((el) => el.classList.toggle('on', el.dataset.island === ISLAND[S.direction]));
-  const e = events.find((x) => x.dtend);
-  const mins = e ? Math.round((new Date(e.dtend) - new Date(e.dtstart)) / 60000) : 0;
-  $('lane').textContent = mins > 0 && mins < 300 ? t('crossing', mins) : '';
+  $('fromHarbor').textContent = a; $('fromRegion').textContent = t(REGION[a]);
+  $('toHarbor').textContent = b; $('toRegion').textContent = t(REGION[b]);
+  $('routeList').innerHTML = ROUTE_ORDER.map((code) => {
+    const [x, y] = DIRS[code];
+    return `<button class="rt ${code === S.direction ? 'on' : ''}" data-dir="${code}"><span><b>${x}</b><small>${t(REGION[x])}</small></span>${ARROW}<span class="to"><b>${y}</b><small>${t(REGION[y])}</small></span></button>`;
+  }).join('');
 }
 
 function renderDays() {
@@ -722,7 +736,7 @@ document.addEventListener('click', async (ev) => {
   if (!el) return;
   if (el.dataset.open === 'profile') openProfile();
   else if (el.dataset.open === 'settings') openSettings();
-  else if (el.dataset.island) { if (el.dataset.island !== ISLAND[S.direction]) setDirection(OTHER_ISLAND[S.direction]); }
+  else if (el.dataset.dir) { $('routes').close(); setDirection(el.dataset.dir); }
   else if (el.dataset.day) pickDay(el.dataset.day);
   else if (el.dataset.time) {
     const x = el.dataset.time;
@@ -738,6 +752,7 @@ document.addEventListener('click', async (ev) => {
   }
 });
 
+$('openRoutes').onclick = () => $('routes').showModal();
 $('swap').onclick = () => { $('swap').classList.toggle('turn'); setDirection(SWAP[S.direction]); };
 $('langBtn').onclick = () => { S.lang = S.lang === 'et' ? 'en' : 'et'; save(); renderStatic(); loadRuns(); };
 $('passenger').onchange = (e) => { S.passenger = e.target.value; S.passengerChosen = S.passenger !== defaultTicket(); save(); msg($('msg'), ''); };
