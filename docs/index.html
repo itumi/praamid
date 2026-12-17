@@ -25,7 +25,11 @@
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
-  html, body { margin: 0; background: var(--ice); color: var(--ink); }
+  /* The page's base color is sea blue: iPhone tints the status-bar area and the pull-down
+     overscroll with it. The content area paints itself light. */
+  html { background: var(--sea); }
+  body { margin: 0; background: var(--ice); color: var(--ink); }
+  .statusbar { position: fixed; top: 0; left: 0; right: 0; height: var(--top); background: var(--sea); z-index: 8; pointer-events: none; }
   body { font: 16px/1.45 var(--text); -webkit-font-smoothing: antialiased; min-height: 100vh; }
   button, select, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
@@ -180,6 +184,7 @@
   <button id="payClose" data-t="close"></button>
 </div></div>
 
+<div class="statusbar" aria-hidden="true"></div>
 <header class="crossing">
   <div class="wrap">
     <div class="bar-top">
