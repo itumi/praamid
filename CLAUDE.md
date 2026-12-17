@@ -5,9 +5,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 A bot that watches ferry-ticket availability on **praamid.ee** (Estonian ferries) and books a car spot the
-moment one opens, then pushes a bank-payment link to the user's phone via **ntfy**. It runs entirely on
-GitHub: the watcher in **GitHub Actions**, the control page on **GitHub Pages**. The repo is public, so
-nothing personal may be committed: personal details live in Actions secrets.
+moment one opens, then alerts the person with bank-payment links. It runs entirely on GitHub: the watcher
+in **GitHub Actions**, the control page (an installable web app) on **GitHub Pages** at
+https://itumi.github.io/praamid/ (repo `itumi/praamid`, renamed from `praamid_bot`). Several people
+(family) use it, each with their own details. The repo is public, so nothing personal may be committed
+or logged.
 
 ## Components
 
@@ -15,21 +17,28 @@ nothing personal may be committed: personal details live in Actions secrets.
    - `praamid.js`: HTTP client for praamid's JSON API (events, booking, bank-link payment).
    - `watch.js`: the poll → book → notify loop; config from CLI flags or env vars; writes
      `result=booked|timeout|expired|found|notified` to `$GITHUB_OUTPUT`.
-   - `notify.js`: ntfy JSON publishing.
+   - `profile.js`: decrypts the per-person profile the page sends (`v1.<RSA-OAEP key>.<iv>.<AES-GCM>`).
+   - `notify.js`: alerts to the person's channels: Web Push (`webpush.js`, RFC 8291/8292 on node:crypto)
+     and/or ntfy (legacy owner fallback via `NTFY_TOPIC`). Pay links go as `#pay=<b64url JSON>` to the page.
    - `booking-template.json`: the POST /online/bookings body (car M1 + one passenger), filled per booking.
-2. **`.github/workflows/watch.yml`**: `workflow_dispatch` with inputs direction/date/from/to/passenger/mode/round.
+2. **`.github/workflows/watch.yml`**: `workflow_dispatch` with inputs direction/date/from/to/passenger/mode/who/profile/round.
+   `profile` is read from `$GITHUB_EVENT_PATH` inside the script, never via `env:` (step env is printed in logs).
+   Secrets: `PROFILE_PRIVATE_KEY`, `VAPID_PRIVATE_KEY` (+ optional owner fallback `PRAAMID_*`, `NTFY_TOPIC`).
    On `result=timeout` (time budget of ~340 min, under the 6 h job limit) it re-dispatches itself with `round+1`.
-   Concurrency group per mode+direction+date+window, no cancel-in-progress.
-3. **`docs/index.html`**: single-file Pages app. Reads `/online/events` directly (praamid sends
-   `Access-Control-Allow-Origin: *` on GET), and starts/lists/cancels workflow runs via the GitHub REST API
-   using a fine-grained PAT kept in the browser's localStorage.
+   Concurrency group per mode+who+direction+date+window, no cancel-in-progress.
+3. **`docs/`**: the Pages app. `index.html` reads `/online/events` directly (praamid sends
+   `Access-Control-Allow-Origin: *` on GET), keeps the person's details + push subscription in localStorage,
+   encrypts them with `keys.json`'s `profilePublicKey` (WebCrypto) and dispatches/lists/cancels runs via the
+   GitHub REST API with a fine-grained PAT ("invite code", shared with `#invite=<token>` links).
+   `sw.js` shows pushes; `manifest.webmanifest` makes it installable. iOS push only works from the
+   Home Screen app, whose storage is separate from Safari's (hence the "copy code" step).
 4. **`legacy/`**: the old browser-driving versions (Tampermonkey userscript, reverse proxy, Python CDP). Not used.
 
 ## Running
 
 ```bash
 node watcher/watch.js --direction KV --date 2026-12-20 --from 16:00 --to 18:00 --dry-run   # no booking
-node watcher/watch.js --mode test-notify --date 2026-12-20                                  # needs NTFY_TOPIC
+node watcher/watch.js --mode test-notify --date 2026-12-20                                  # needs an alert channel
 python -m http.server 8765 --directory docs                                                 # preview the page
 ```
 
@@ -63,3 +72,6 @@ the bundle for changed endpoints or body shape.
 
 - Never log the booking uid, pay link or personal details: Actions logs are public.
 - Keep `watcher/` dependency-free so the workflow needs no `npm install`.
+- Never write a real person's name or details into the page or docs: the site is public.
+- Scripted login to praamid accounts isn't possible (tried 2026-12): Keycloak `praamid-online`/`praamid-portal`
+  refuses direct-access (password) and device-code grants, so saved-card auto-pay (`/online/token/pay`) is out.

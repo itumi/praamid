@@ -17,7 +17,9 @@
  *   --passenger  PASSENGER   taispilet | sooduspilet | tasuta | pusielanik
  *   --mode       MODE        watch (default) | dry-run (find, don't book) | test-notify
  *   --round      ROUND       0 for a fresh watch; >0 when Actions restarted it
- *   PRAAMID_EMAIL, PRAAMID_PHONE, PRAAMID_REG, PRAAMID_ISIKUKOOD   (booking details)
+ *   --profile    PROFILE     encrypted per-person details from the page (needs PROFILE_PRIVATE_KEY)
+ *   PRAAMID_EMAIL, PRAAMID_PHONE, PRAAMID_REG, PRAAMID_ISIKUKOOD   (owner details when no profile)
+ *   VAPID_PRIVATE_KEY                                              (to send Safari/Android push)
  *   NTFY_TOPIC, NTFY_SERVER, NTFY_TOKEN                            (notifications)
  *   PAY_BANKS  up to 3 of swedbank, seb, lhv, luminor, krediidipank (Coop), citadele, comma-separated;
  *              the first opens when you tap the alert, each gets a button (old PAY_BANK still works)
@@ -30,7 +32,8 @@
 
 const fs = require('fs');
 const praamid = require('./praamid');
-const { notify } = require('./notify');
+const { notify, setTargets, hasChannel } = require('./notify');
+const { decryptProfile } = require('./profile');
 
 // ── config ───────────────────────────────────────────────────────────────────
 function flag(name) {
@@ -58,18 +61,44 @@ const cfg = {
   returnUrl: pick('return-url', 'RETURN_URL', praamid.BASE),
   pollMs: Math.max(10, Number(pick('poll', 'POLL_SECONDS', '20')) || 20) * 1000,
   budgetMs: (Number(pick('max-minutes', 'MAX_MINUTES', '340')) || 340) * 60 * 1000,
+  who: '',
 };
 
+// ── per-person profile ───────────────────────────────────────────────────────
+// Watches started from the page carry the person's details encrypted (see
+// profile.js). Without one, the repo secrets above are used (owner setup).
+function eventInputs() {
+  try { return process.env.GITHUB_EVENT_PATH ? JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')).inputs || {} : {}; }
+  catch (_) { return {}; }
+}
+let profileError = null;
+const profileBlob = flag('profile') ?? eventInputs().profile ?? process.env.PROFILE ?? '';
+if (profileBlob) {
+  try {
+    const p = decryptProfile(profileBlob, process.env.PROFILE_PRIVATE_KEY);
+    Object.assign(cfg, { who: p.name || '', email: p.email || '', phone: p.phone || '', reg: p.reg || '', personCode: p.isikukood || '' });
+    if (Array.isArray(p.banks) && p.banks.length) cfg.banks = p.banks.slice(0, 3);
+    setTargets({ push: p.push || null, ntfyTopic: p.ntfy || '' });
+    if (process.env.GITHUB_ACTIONS) {
+      for (const v of [p.email, p.phone, p.reg, p.isikukood, p.push && p.push.endpoint]) if (v) console.log(`::add-mask::${v}`);
+    }
+  } catch (e) {
+    profileError = `could not read your details (${e.message}); save them again on the page`;
+    setTargets({ ntfyTopic: '' });
+  }
+}
+
 function validate() {
-  const errs = [];
+  const errs = profileError ? [profileError] : [];
   if (!praamid.DIRECTIONS[cfg.direction]) errs.push(`direction must be one of ${Object.keys(praamid.DIRECTIONS).join(', ')}`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(cfg.date)) errs.push('date must be YYYY-MM-DD');
   for (const k of ['from', 'to']) if (cfg[k] && !/^\d{2}:\d{2}$/.test(cfg[k])) errs.push(`${k} must be HH:MM`);
   if (!praamid.PAX[cfg.passenger]) errs.push(`passenger must be one of ${Object.keys(praamid.PAX).join(', ')}`);
   if (cfg.mode === 'watch') {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cfg.email)) errs.push('PRAAMID_EMAIL secret is missing or invalid');
-    if (!cfg.reg) errs.push('PRAAMID_REG secret (car plate) is missing');
-    if (cfg.passenger === 'pusielanik' && !/^\d{11}$/.test(cfg.personCode)) errs.push('resident ticket needs PRAAMID_ISIKUKOOD (11 digits)');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cfg.email)) errs.push('email is missing or invalid');
+    if (!cfg.reg) errs.push('car plate is missing');
+    if (cfg.passenger === 'pusielanik' && !/^\d{11}$/.test(cfg.personCode)) errs.push('resident ticket needs an isikukood (11 digits)');
+    if (!hasChannel()) errs.push('alerts are not turned on, so you would never hear about a booking');
   }
   return errs;
 }
@@ -108,14 +137,13 @@ async function bookAndNotify(item) {
     const { links, amount: sum } = await praamid.createBankLinks({ uid, email: cfg.email, banks: cfg.banks, returnUrl: cfg.returnUrl });
     const amount = sum != null ? ` (${Number(sum).toFixed(2)} €)` : '';
     await notify({
-      title, priority: 5, tags: ['ferry', 'white_check_mark'], click: links[0].url,
-      message: `${niceDate(cfg.date)} at ${time}: car spot reserved${amount}.${payBy} or it is released. Tap to pay in ${links[0].label}.`,
-      actions: links.map((l) => ({ label: `Pay in ${l.label}`, url: l.url })),
+      title, priority: 5, tag: 'booked', links: links.map((l) => ({ label: `Pay in ${l.label}`, url: l.url })),
+      message: `${niceDate(cfg.date)} at ${time}: car spot reserved${amount}.${payBy} or it is released. Tap to pay in ${links.map((l) => l.label).join(' / ')}.`,
     });
   } catch (e) {
     console.log(`! could not create the bank link: ${e.message}`);
     await notify({
-      title, priority: 5, tags: ['ferry', 'warning'],
+      title, priority: 5, tag: 'booked',
       message: `${niceDate(cfg.date)} at ${time}: car spot reserved, but the payment link failed (${e.message.slice(0, 120)}).${payBy}. Booking id: ${uid}`,
     });
   }
@@ -127,13 +155,13 @@ async function main() {
   const errs = validate();
   if (errs.length) {
     errs.forEach((e) => console.error('✗ ' + e));
-    await notify({ title: '⚠️ praamid watch not started', message: `${label()}\n${errs.join('\n')}`, priority: 4, tags: ['warning'] });
+    await notify({ title: '⚠️ praamid watch not started', message: `${label()}\n${errs.join('\n')}`, priority: 4 });
     process.exit(2);
   }
 
   if (cfg.mode === 'test-notify') {
     const ok = await notify({
-      title: '🔔 praamid bot test', priority: 4, tags: ['ferry'],
+      title: `🔔 praamid bot test${cfg.who ? ' for ' + cfg.who : ''}`, priority: 4,
       message: `Notifications work. Booking details set: email ${cfg.email ? '✓' : '✗'}, plate ${cfg.reg ? '✓' : '✗'}, phone ${cfg.phone ? '✓' : '✗'}, isikukood ${cfg.personCode ? '✓' : '–'}. Banks: ${cfg.banks.join(', ')}.`,
     });
     output('notified');
@@ -143,7 +171,7 @@ async function main() {
 
   console.log(`Watching ${label()} · ${cfg.passenger} · every ${cfg.pollMs / 1000}s · mode ${cfg.mode} · round ${cfg.round}`);
   if (cfg.mode === 'watch' && cfg.round === 0) {
-    await notify({ title: `👀 Watching ${praamid.DIRECTIONS[cfg.direction]}`, message: `${niceDate(cfg.date)}, ${windowText()}. You'll get a loud alert with a pay link when a car spot is booked.`, priority: 2, tags: ['ferry'] });
+    await notify({ title: `👀 Watching ${praamid.DIRECTIONS[cfg.direction]}`, message: `${niceDate(cfg.date)}, ${windowText()}. You'll get a loud alert with a pay link when a car spot is booked.`, priority: 2 });
   }
 
   const started = Date.now();
@@ -161,7 +189,7 @@ async function main() {
     } catch (e) {
       errorStreak++;
       console.log(`${tallinnTime()} ! ${e.message}`);
-      if (errorStreak === 15) await notify({ title: '⚠️ praamid.ee not answering', message: `${label()}: ${e.message.slice(0, 200)}. Still retrying.`, priority: 3, tags: ['warning'] });
+      if (errorStreak === 15) await notify({ title: '⚠️ praamid.ee not answering', message: `${label()}: ${e.message.slice(0, 200)}. Still retrying.`, priority: 3 });
       await sleep(cfg.pollMs * 2);
       continue;
     }
@@ -187,7 +215,7 @@ async function main() {
         const n = (failures.get(candidate.uid) || 0) + 1;
         failures.set(candidate.uid, n);
         console.log(`! booking ${praamid.hhmm(candidate)} failed (${n}/3): ${e.message}`);
-        if (n === 3) await notify({ title: '⚠️ Booking keeps failing', message: `${label()} ${praamid.hhmm(candidate)}: ${e.message.slice(0, 200)}`, priority: 4, tags: ['warning'] });
+        if (n === 3) await notify({ title: '⚠️ Booking keeps failing', message: `${label()} ${praamid.hhmm(candidate)}: ${e.message.slice(0, 200)}`, priority: 4 });
         await sleep(3000);
         continue;
       }
@@ -200,13 +228,13 @@ async function main() {
 
 async function finish(result, why) {
   console.log(`Stopping: ${why}.`);
-  if (cfg.mode === 'watch') await notify({ title: `⌛ Stopped watching ${cfg.direction}`, message: `${label()}: ${why}, no car spot was found.`, priority: 3, tags: ['ferry'] });
+  if (cfg.mode === 'watch') await notify({ title: `⌛ Stopped watching ${cfg.direction}`, message: `${label()}: ${why}, no car spot was found.`, priority: 3 });
   summary(`### ⌛ ${label()}\nStopped: ${why}.`);
   output(result);
 }
 
 main().catch(async (e) => {
   console.error(e);
-  await notify({ title: '⚠️ praamid watcher crashed', message: `${label()}: ${String(e.message || e).slice(0, 200)}`, priority: 4, tags: ['warning'] });
+  await notify({ title: '⚠️ praamid watcher crashed', message: `${label()}: ${String(e.message || e).slice(0, 200)}`, priority: 4 });
   process.exit(1);
 });

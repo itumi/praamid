@@ -1,17 +1,20 @@
 name: watch
 
 # One run = one watch: polls praamid.ee every ~20 s and books the first car spot
-# in the time window, then pushes a bank-payment link via ntfy. A job may run at
-# most 6 h, so after ~5h40m the run starts a fresh copy of itself (round + 1)
-# and keeps going until a spot is booked or the window's departures have left.
+# in the time window, then alerts the person (Safari/Android push, or ntfy) with
+# bank-payment links. A job may run at most 6 h, so after ~5h40m the run starts a
+# fresh copy of itself (round + 1) until a spot is booked or the window has passed.
 #
-# Start it from the web page (docs/index.html → GitHub Pages), from the GitHub
-# app ("Run workflow"), or: gh workflow run watch.yml -f date=2026-12-20 -f from=16:00 -f to=18:00
+# Started from the web page (docs/index.html on GitHub Pages). Each person's
+# details travel in `profile`, encrypted on their phone with docs/keys.json's
+# public key; only this workflow can decrypt it (secret PROFILE_PRIVATE_KEY).
+# The run log of a public repo is public: the route, date, times and `who`
+# nickname are visible to anyone, the profile is not.
 #
-# Personal details live in repository secrets, never in inputs: the run log of a
-# public repo is public. Inputs (route, date, times) are visible to anyone.
+# Without a profile the repo secrets PRAAMID_* / NTFY_TOPIC are used, e.g.
+#   gh workflow run watch.yml -f date=2026-12-20 -f from=16:00 -f to=18:00
 
-run-name: "${{ inputs.mode == 'watch' && '👀' || '🧪' }} ${{ inputs.direction }} ${{ inputs.date }} ${{ inputs.from || 'first' }}–${{ inputs.to || 'last' }} (${{ inputs.passenger }})${{ inputs.round != '0' && format(' · round {0}', inputs.round) || '' }}"
+run-name: "${{ inputs.mode == 'watch' && '👀' || '🧪' }} ${{ inputs.who && format('{0} · ', inputs.who) || '' }}${{ inputs.direction }} ${{ inputs.date }} ${{ inputs.from || 'first' }}–${{ inputs.to || 'last' }} (${{ inputs.passenger }})${{ inputs.round != '0' && format(' · round {0}', inputs.round) || '' }}"
 
 on:
   workflow_dispatch:
@@ -39,10 +42,18 @@ on:
         options: [taispilet, sooduspilet, tasuta, pusielanik]
         default: taispilet
       mode:
-        description: "watch = book for real · dry-run = only report · test-notify = send a test push"
+        description: "watch = book for real · dry-run = only report · test-notify = send a test alert"
         type: choice
         options: [watch, dry-run, test-notify]
         default: watch
+      who:
+        description: "Nickname shown in the (public) run title"
+        type: string
+        default: ""
+      profile:
+        description: "Encrypted personal details from the page (leave empty to use repo secrets)"
+        type: string
+        default: ""
       round:
         description: "Leave at 0 (used when a long watch restarts itself)"
         type: string
@@ -54,7 +65,7 @@ permissions:
 
 # Starting the same watch twice queues the second instead of double-booking.
 concurrency:
-  group: ${{ inputs.mode }}-${{ inputs.direction }}-${{ inputs.date }}-${{ inputs.from }}-${{ inputs.to }}
+  group: ${{ inputs.mode }}-${{ inputs.who }}-${{ inputs.direction }}-${{ inputs.date }}-${{ inputs.from }}-${{ inputs.to }}
   cancel-in-progress: false
 
 jobs:
@@ -63,13 +74,12 @@ jobs:
     timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
-        with:
-          sparse-checkout: watcher
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
 
+      # The profile is read from the event file inside the script, not passed via env.
       - name: Watch and book
         id: run
         run: node watcher/watch.js
@@ -84,7 +94,10 @@ jobs:
           MAX_MINUTES: "340"
           POLL_SECONDS: ${{ vars.POLL_SECONDS || '20' }}
           PAY_BANKS: ${{ vars.PAY_BANKS || vars.PAY_BANK || 'swedbank,seb,lhv' }}
+          PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
           RETURN_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+          PROFILE_PRIVATE_KEY: ${{ secrets.PROFILE_PRIVATE_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           PRAAMID_EMAIL: ${{ secrets.PRAAMID_EMAIL }}
           PRAAMID_PHONE: ${{ secrets.PRAAMID_PHONE }}
           PRAAMID_REG: ${{ secrets.PRAAMID_REG }}
@@ -98,7 +111,8 @@ jobs:
         run: |
           gh workflow run watch.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
             -f direction="$DIRECTION" -f date="$DATE" -f from="$TIME_FROM" -f to="$TIME_TO" \
-            -f passenger="$PASSENGER" -f mode="$MODE" -f round="$(( ROUND + 1 ))"
+            -f passenger="$PASSENGER" -f mode="$MODE" -f who="$WHO" -f round="$(( ROUND + 1 ))" \
+            -f profile="$(jq -r '.inputs.profile // ""' "$GITHUB_EVENT_PATH")"
         env:
           GH_TOKEN: ${{ github.token }}
           DIRECTION: ${{ inputs.direction }}
@@ -107,4 +121,5 @@ jobs:
           TIME_TO: ${{ inputs.to }}
           PASSENGER: ${{ inputs.passenger }}
           MODE: ${{ inputs.mode }}
+          WHO: ${{ inputs.who }}
           ROUND: ${{ inputs.round }}

@@ -1,0 +1,5 @@
+{
+  "profilePublicKey": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA5naUbnqdjA7vLcM29BsDfnnAGp1I+q2zWVlgc00LvyaEx6M8hSuF3hQfZxoxGuh2Z6nPYfJEJQpTyWsPyrmVhYYjHR5kfhsLWhLwnk35fsKRQP8PGIKLcYkaje4XvlLG9Xp/TNaY24C3B1EipMRqDqduTpxh5gkNEMfvmSyRjhGrQD+z0dWh9GuknJ+EPJR855eTO1KOnceK8Tj+8FaKeJnEYgUICBkswcS/Lcqsc23MPPwPcQerCiVksmnhbHDaNGcDPDJg4CFh6oVTepPwRfhR7+l9QkXxSdkm8gRnJldd7s/184S5XFUQhqM2jFlbH2f8phgUUiyQ6MjZwg91qwIDAQAB",
+  "vapidPublicKey": "BDkHI-gf0uRbK_h_VEa6Dawy4e-AuaLUcmAiKESpn3S0Bx5eWWdk6wv2IOCsb3_LIH2iUy-AFKeZ26TNuOyizv8",
+  "vapidSubject": "https://itumi.github.io/praamid/"
+}

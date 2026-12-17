@@ -1,91 +1,90 @@
-# ⛴️ praamid_bot
+# ⛴️ praamid
 
 Watches [praamid.ee](https://www.praamid.ee) for a free **car spot** on a Saaremaa/Muhu
 (Kuivastu ⇄ Virtsu) or Hiiumaa (Heltermaa ⇄ Rohuküla) ferry, **books it the moment one opens**,
-and pushes a **"Pay now" bank link** to your phone. You have ~14 minutes to pay before the seat is released.
+and sends an alert to your phone. Tap it and you're in your bank paying for the ticket.
+You have ~14 minutes to pay before the seat is released.
 
-No browser automation, no server, no VM: the watcher talks to praamid.ee's own JSON API and runs
-on **GitHub Actions**; the control page runs on **GitHub Pages**.
+**Open it here: https://itumi.github.io/praamid/**
+
+No app to install, no server: the page runs on **GitHub Pages**, the watcher on **GitHub Actions**,
+and alerts come straight to Safari (iPhone) or Chrome (Android) as normal notifications.
 
 ```
- phone ──► GitHub Pages page ──"Start watching"──► GitHub Actions run
-                (live seat counts)                   polls praamid.ee every ~20 s
-                                                     books car + driver over HTTP
-                                                     creates a bank payment link
- phone ◄──────────── ntfy push "🎫 Booked 16:25 · Pay in Swedbank" ◄──┘
+ phone (Home Screen app) ──"Start watching"──► GitHub Actions run
+   live free car spots                           polls praamid.ee every ~20 s
+   your details (kept on the phone,              books car + driver over HTTP
+   sent encrypted)                               makes a bank payment link
+ phone ◄─────────── "🎫 Booked 16:25 · tap to pay in Luminor" ◄──┘
 ```
 
-## One-time setup (about 5 minutes)
+## Getting started (each person, on their own phone)
 
-### 1. Notifications: ntfy
-1. Install **ntfy** ([iOS](https://apps.apple.com/app/ntfy/id1625396347) · [Android](https://play.google.com/store/apps/details?id=io.heckel.ntfy)).
-2. Subscribe to a topic with a **long, random name**, e.g. `praamid-7f3k29xq1m`.
-   Anyone who knows the name can read the messages, so don't use something guessable.
+1. **Get an invite.** Someone who already uses it opens ⚙︎ → **Share invite** and sends you the link.
+2. **iPhone:** open the link in Safari, tap **Copy code + how** in the "Before you start" box, then
+   Share (□↑) → **Add to Home Screen**. Open **Praamid** from the Home Screen, then ⚙︎ → **Paste code** → Save.
+   (Alerts only work in the Home Screen app, and it keeps its own storage, hence the code copy.)
+   **Android:** just open the link in Chrome.
+3. **👤 Your details:** nickname, email (the ticket goes there), car plate, phone, your bank, and an
+   isikukood only if you use the resident ticket. They stay on your phone.
+4. **🔔 Turn on alerts**, then **Test**: an alert should arrive within ~30 s.
 
-### 2. Your booking details: repository secrets
-In the repo: **Settings → Secrets and variables → Actions → New repository secret**:
-
-| Secret | Example | Needed |
-|---|---|---|
-| `PRAAMID_EMAIL` | `you@example.com` | yes: praamid sends the ticket here |
-| `PRAAMID_REG` | `123ABC` | yes: car plate |
-| `PRAAMID_PHONE` | `+37255555555` | recommended |
-| `PRAAMID_ISIKUKOOD` | `3xxxxxxxxxx` | only for the resident (püsielanik) ticket |
-| `NTFY_TOPIC` | `praamid-7f3k29xq1m` | yes |
-
-Or from a terminal: `gh secret set PRAAMID_EMAIL -R itumi/praamid_bot` (it asks for the value).
-
-Optional **variables** (same page, *Variables* tab):
-- `PAY_BANKS`: up to 3 banks, comma-separated, e.g. `luminor` or `luminor,revolut`. Each gets a
-  "Pay in …" button on the alert; tapping the alert itself opens the first. Choices: `swedbank`, `seb`,
-  `lhv`, `luminor`, `krediidipank` (Coop), `citadele`, `bigbank`, `revolut`, `paysera`, `wise`, `n26`.
-  Default `swedbank,seb,lhv`. All buttons pay the same booking, so use whichever bank you have.
-- `POLL_SECONDS` (default `20`).
-
-Secrets are encrypted and never appear in the code or the (public) run logs.
-
-### 3. A token so the page can start watches
-1. Go to **[github.com/settings/personal-access-tokens/new](https://github.com/settings/personal-access-tokens/new)** (fine-grained token).
-2. *Repository access* → **Only select repositories** → `praamid_bot`.
-3. *Permissions* → *Repository permissions* → **Actions: Read and write**. Nothing else.
-4. Open **https://itumi.github.io/praamid_bot/** on your phone → ⚙︎ → paste the token → Save.
-   It is stored only in that browser. Tap **🔔 Test notification** to check everything is wired up.
-5. Safari → Share → **Add to Home Screen** for an app-like icon.
+The "Before you start" box on the page shows what's still missing.
 
 ## Using it
 
 1. Pick a direction and date. The grid shows free car spots per departure, live.
 2. Tap a departure to select it; tap a second one to select everything in between.
 3. Pick the driver's ticket type and tap **Start watching**.
-4. You get a quiet "👀 Watching…" push. When a spot opens the bot books it and sends a
-   loud "🎫 Booked…" push: tap it and pay in your bank app.
+4. When a spot opens the bot books it and alerts you. Tap the alert to go to your bank and pay.
 
-Running watches are listed at the bottom of the page, with a **Cancel** button and a link to the log.
+Running watches (everyone's, with their nickname) are listed at the bottom with **Cancel**.
 A watch stops by itself once all departures in the window have left.
 
-Without the page: GitHub app → *Actions* → *watch* → *Run workflow*, or
-`gh workflow run watch.yml -R itumi/praamid_bot -f date=2026-12-20 -f from=16:00 -f to=18:00`.
+## Privacy
+
+- Your details live only on your phone. When you start a watch, the page encrypts them with the bot's
+  public key ([docs/keys.json](docs/keys.json)); only the GitHub workflow holds the private key.
+- The repo is public, so anyone can see run titles and logs: route, date, times and your **nickname**.
+  Never your email, plate, phone, the booking or the pay link.
+- The invite code is a GitHub token that can start and cancel watches on this repo (nothing else).
+  Only share it with people you trust; the owner can revoke it any time on GitHub.
 
 ## Good to know
 
-- **What gets booked:** one car (M1, under 6 m) + the driver, with the ticket type you picked.
+- **What gets booked:** one car (M1, under 6 m) + the driver, with the ticket type picked.
   Extra passengers, trailers and vans are not supported yet.
+- **Paying:** bank links only (Luminor, Swedbank, SEB, LHV, Coop, Citadele, Revolut, Wise, N26, …).
+  Card and Apple Pay can't work outside praamid.ee: see `CLAUDE.md` for why.
 - **Long watches:** a GitHub job may run at most 6 h, so every ~5h40m the watch starts a fresh copy of
   itself (`round 1`, `round 2`, …) until it books or the window has passed.
-- **Public logs:** the repo is public so Pages and Actions are free. Run titles and logs show the route,
-  date and times, never your personal details, the booking id or the pay link.
 - **GitHub's terms** discourage using Actions as a general always-on server. Light personal use like
-  this is generally tolerated, but if GitHub ever objects, `watcher/` runs unchanged on any machine:
-  `node watcher/watch.js --date 2026-12-20 --from 16:00 --to 18:00` (with the secrets as env vars).
-- If praamid.ee changes its API, bookings fail with a "⚠️ Booking keeps failing" push.
+  this is generally tolerated; if GitHub ever objects, `watcher/` runs unchanged on any machine.
+
+## Owner setup (once)
+
+The repo needs these Actions secrets (Settings → Secrets and variables → Actions):
+
+| Secret | What |
+|---|---|
+| `PROFILE_PRIVATE_KEY` | decrypts the details sent by the page (pair of `profilePublicKey` in `docs/keys.json`) |
+| `VAPID_PRIVATE_KEY` | signs push alerts (pair of `vapidPublicKey` in `docs/keys.json`) |
+| `PRAAMID_EMAIL`, `PRAAMID_REG`, `PRAAMID_PHONE`, `PRAAMID_ISIKUKOOD`, `NTFY_TOPIC` | optional: details + ntfy alerts for runs started without a profile (`gh workflow run`) |
+
+Invite codes are fine-grained tokens: [github.com/settings/personal-access-tokens/new](https://github.com/settings/personal-access-tokens/new?name=praamid%20page&target_name=itumi&expires_in=365&actions=write)
+→ only the `praamid` repo → **Actions: Read and write**. One token can be shared with the family, or make one each
+so you can revoke them separately.
+
+If you ever regenerate the keys: a new `profilePublicKey` just works on the next watch; a new
+`vapidPublicKey` means everyone must tap **Turn on alerts** again.
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `watcher/` | the bot: `praamid.js` (API client), `watch.js` (poll + book), `notify.js` (ntfy). Node 20+, no dependencies |
+| `watcher/` | the bot: `praamid.js` (API client), `watch.js` (poll + book), `notify.js` (alerts), `webpush.js` (Web Push without dependencies), `profile.js` (decrypts details). Node 20+, no npm install |
 | `.github/workflows/watch.yml` | the Actions workflow that runs a watch |
-| `docs/index.html` | the GitHub Pages control page (single file) |
+| `docs/` | the GitHub Pages app: `index.html`, `sw.js` (shows alerts), `manifest.webmanifest`, `keys.json` (public keys) |
 | `legacy/` | the old browser-driving versions (Tampermonkey userscript, reverse proxy, Python CDP) |
 
 Test locally without booking anything:

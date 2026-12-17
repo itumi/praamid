@@ -5,10 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a1f45">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Praamid">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="referrer" content="no-referrer">
-<title>Praamid bot</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛴️</text></svg>">
+<title>Praamid</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
   :root {
     --bg: #0a1f45; --card: #13295a; --card2: #1a3470; --line: #2a4a8f;
@@ -16,6 +20,7 @@
     --red: #ff6b6b; --amber: #ffc857; --radius: 12px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
   html, body { margin: 0; background: var(--bg); color: var(--text); }
   body { font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
          padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
@@ -60,22 +65,55 @@
   .dot.live { background: var(--green); animation: pulse 1.6s infinite; }
   .dot.ok { background: var(--green); } .dot.bad { background: var(--red); } .dot.cx { background: #556; }
   @keyframes pulse { 50% { opacity: .3; } }
-  dialog { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 16px; width: min(480px, calc(100vw - 24px)); padding: 18px; }
+  dialog { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 16px; width: min(480px, calc(100vw - 24px)); max-height: calc(100vh - 40px); padding: 18px; }
   dialog::backdrop { background: #000a; }
-  dialog p { color: var(--muted); font-size: 14px; }
-  dialog a { color: #8fb4ff; }
+  dialog h3 { margin: 0 0 4px; }
+  dialog p, .note { color: var(--muted); font-size: 14px; }
+  dialog a, .note a { color: #8fb4ff; }
+  dialog .label { margin-top: 14px; }
   .btn2 { background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; cursor: pointer; }
+  .btn3 { width: 100%; background: #2b56b5; border: 0; border-radius: 10px; padding: 12px 14px; cursor: pointer; font-weight: 700; margin-top: 8px; }
   .empty { color: var(--muted); font-size: 14px; padding: 6px 2px; }
+  .setup { background: var(--card); border: 1px solid var(--amber); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 4px; }
+  .setup b { display: block; margin-bottom: 6px; }
+  .setup .step { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 15px; }
+  .setup .step span { flex: 1; }
+  .setup .step.done { color: var(--muted); text-decoration: line-through; }
+  .setup .step button { background: #2b56b5; border: 0; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 14px; white-space: nowrap; }
+  .setup .step.done button { display: none; }
+  #payScreen { position: fixed; inset: 0; background: var(--bg); z-index: 10; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  #payScreen > div { width: 100%; max-width: 400px; text-align: center; }
+  #payScreen a { display: block; margin-top: 12px; padding: 16px; border-radius: 12px; background: var(--green); color: #fff; font-weight: 700; font-size: 18px; text-decoration: none; }
+  .steps { margin: 6px 0 0; padding-left: 20px; color: var(--muted); font-size: 14px; }
+  .steps li { margin: 4px 0; }
 </style>
 </head>
 <body>
+<div id="payScreen" hidden><div>
+  <div style="font-size:44px">🎫</div>
+  <h2 data-t="payTitle"></h2>
+  <p class="note" data-t="payHint"></p>
+  <div id="payLinks"></div>
+  <button class="btn2" id="payClose" style="margin-top:18px" data-t="close"></button>
+</div></div>
+
 <main>
   <header>
-    <h1>⛴️ Praamid bot</h1>
+    <h1>⛴️ Praamid</h1>
     <button class="chip" data-lang="et">ET</button>
     <button class="chip" data-lang="en">EN</button>
+    <button class="chip" id="openProfile" aria-label="Profile">👤</button>
     <button class="chip" id="openSettings" aria-label="Settings">⚙︎</button>
   </header>
+
+  <div class="setup" id="setup" hidden>
+    <b data-t="setupTitle"></b>
+    <div class="step" id="stepHome" hidden><span data-t="stepHome"></span><button id="copyForHome" data-t="copyHome"></button></div>
+    <ol class="steps" id="homeSteps" hidden></ol>
+    <div class="step" id="stepToken"><span data-t="stepToken"></span><button data-open="settings" data-t="fix"></button></div>
+    <div class="step" id="stepProfile"><span data-t="stepProfile"></span><button data-open="profile" data-t="fix"></button></div>
+    <div class="step" id="stepAlerts"><span data-t="stepAlerts"></span><button data-open="profile" data-t="fix"></button></div>
+  </div>
 
   <div class="label" data-t="direction"></div>
   <div class="dirs" id="dirs"></div>
@@ -108,16 +146,44 @@
   <div class="runs" id="runs"></div>
 </main>
 
+<dialog id="profile">
+  <h3 data-t="profileTitle"></h3>
+  <p data-t="profileHelp"></p>
+  <div class="label" data-t="pName"></div>
+  <input class="field" id="pName" maxlength="20" autocomplete="nickname">
+  <div class="label" data-t="pEmail"></div>
+  <input class="field" id="pEmail" type="email" autocomplete="email" inputmode="email">
+  <div class="label" data-t="pReg"></div>
+  <input class="field" id="pReg" autocapitalize="characters" autocomplete="off">
+  <div class="label" data-t="pPhone"></div>
+  <input class="field" id="pPhone" type="tel" autocomplete="tel">
+  <div class="label" data-t="pIsik"></div>
+  <input class="field" id="pIsik" inputmode="numeric" maxlength="11" autocomplete="off">
+  <div class="label" data-t="pBank"></div>
+  <div class="row">
+    <select class="field" id="pBank1"></select>
+    <select class="field" id="pBank2"></select>
+  </div>
+  <div class="label" data-t="alerts"></div>
+  <div id="alertsBox"></div>
+  <div class="row" style="margin-top:16px">
+    <button class="btn2" id="testAlert" data-t="testAlert"></button>
+    <span style="flex:1"></span>
+    <button class="btn2" id="saveProfile" data-t="save"></button>
+  </div>
+  <div class="msg" id="profileMsg"></div>
+</dialog>
+
 <dialog id="settings">
-  <h3 style="margin-top:0" data-t="settings"></h3>
+  <h3 data-t="settings"></h3>
   <div class="label" data-t="token"></div>
   <input class="field" id="token" type="password" autocomplete="off" placeholder="github_pat_…">
   <p data-t="tokenHelp"></p>
-  <div class="label">Repo</div>
-  <input class="field" id="repo" placeholder="owner/repo">
-  <p data-t="secretsHelp"></p>
-  <div class="row" style="margin-top:12px">
-    <button class="btn2" id="testNotify" data-t="testNotify"></button>
+  <button class="btn3" id="pasteToken" data-t="pasteCode"></button>
+  <div class="label" data-t="family"></div>
+  <p data-t="familyHelp"></p>
+  <button class="btn3" id="shareInvite" data-t="shareInvite"></button>
+  <div class="row" style="margin-top:16px">
     <span style="flex:1"></span>
     <button class="btn2" id="closeSettings" data-t="save"></button>
   </div>
@@ -127,62 +193,120 @@
 <script>
 'use strict';
 const API = 'https://www.praamid.ee/online/events';
-const DIRS = {
-  KV: ['Kuivastu', 'Virtsu', 'Muhu', 'Mandri'],
-  VK: ['Virtsu', 'Kuivastu', 'Mandri', 'Muhu'],
-  HR: ['Heltermaa', 'Rohuküla', 'Hiiumaa', 'Mandri'],
-  RH: ['Rohuküla', 'Heltermaa', 'Mandri', 'Hiiumaa'],
-};
+const DIRS = { KV: ['Kuivastu', 'Virtsu'], VK: ['Virtsu', 'Kuivastu'], HR: ['Heltermaa', 'Rohuküla'], RH: ['Rohuküla', 'Heltermaa'] };
+const BANKS = { luminor: 'Luminor', swedbank: 'Swedbank', seb: 'SEB', lhv: 'LHV', krediidipank: 'Coop Pank', citadele: 'Citadele', bigbank: 'Bigbank', revolut: 'Revolut', wise: 'Wise', n26: 'N26', paysera: 'Paysera' };
+const PAY_HOSTS = ['payment.maksekeskus.ee'];
 const T = {
   et: {
     direction: 'Suund', date: 'Kuupäev', departures: 'Väljumised · vabad autokohad', window: 'Sobivad väljumised',
     ticket: 'Juhi pilet', start: '▶ Alusta jälgimist', starting: 'Käivitan…', watches: 'Jälgimised',
     tapHint: 'Puuduta väljumist, et valida see. Teine puudutus laiendab vahemikku.',
-    any: 'ükskõik', first: 'esimene', last: 'viimane', full: 'täis', spots: 'kohta', past: 'läinud',
+    first: 'esimene', last: 'viimane', full: 'täis', spots: 'kohta', past: 'läinud',
     taispilet: 'Täispilet', sooduspilet: 'Sooduspilet', tasuta: 'Tasuta', pusielanik: 'Püsielanik',
-    started: '✓ Jälgimine käivitatud. Saad teavituse, kui koht on broneeritud.', noToken: 'Lisa seadetes GitHubi token (⚙︎).',
+    started: '✓ Jälgimine käivitatud. Saad teavituse, kui koht on broneeritud.',
     noRuns: 'Aktiivseid jälgimisi pole.', cancel: 'Tühista', logs: 'logi', searching: 'otsib', queued: 'järjekorras',
-    success: 'lõpetatud', failure: 'viga', cancelled: 'tühistatud', settings: 'Seaded', token: 'GitHubi token',
-    tokenHelp: 'Fine-grained token ainult selle repo jaoks, õigus "Actions: Read and write". Hoitakse ainult selles brauseris.',
-    secretsHelp: 'Isikuandmed (e-post, telefon, numbrimärk, isikukood) ja ntfy teema on repo Secrets all, mitte siin. Vaata README.',
-    testNotify: '🔔 Testi teavitust', save: 'Salvesta', testSent: 'Test käivitatud, teavitus tuleb ~30 s pärast.',
+    success: 'lõpetatud', failure: 'viga', cancelled: 'tühistatud', settings: 'Seaded', token: 'Kutsekood (GitHubi token)',
+    tokenHelp: 'Saad selle kutselingiga sellelt, kes sind kutsus, või loo ise: fine-grained token ainult selle repo jaoks, õigus "Actions: Read and write". Hoitakse ainult selles telefonis.',
+    pasteCode: '📋 Kleebi kood', family: 'Pere', familyHelp: 'Saada kutse pereliikmele. Link sisaldab koodi, millega saab jälgimisi käivitada, nii et saada see ainult inimestele, keda usaldad.',
+    shareInvite: '📤 Jaga kutset', save: 'Salvesta', close: 'Sulge', fix: 'Seadista',
     loadErr: 'praamid.ee ei vasta', none: 'Sel päeval väljumisi pole.', updated: 'uuendatud',
+    setupTitle: 'Enne alustamist:', stepToken: 'Lisa kutsekood', stepProfile: 'Sisesta oma andmed', stepAlerts: 'Lülita teavitused sisse', stepHome: 'Lisa Praamid avaekraanile', copyHome: '📋 Kopeeri kood + juhis', homeCopied: 'Kood on kopeeritud. Nüüd:',
+    profileTitle: 'Sinu andmed', profileHelp: 'Hoitakse ainult selles telefonis. Jälgimise alustamisel krüpteeritakse need nii, et ainult bot saab neid lugeda.',
+    pName: 'Hüüdnimi (näha jälgimiste nimekirjas)', pEmail: 'E-post (pilet saadetakse siia)', pReg: 'Auto numbrimärk', pPhone: 'Telefon',
+    pIsik: 'Isikukood (ainult püsielaniku piletiks)', pBank: 'Sinu pank (ja varupank)', noBank: '— pole —',
+    alerts: 'Teavitused', alertsOn: '✓ Teavitused on selles telefonis sees.', alertsOff: 'Teavitused on väljas.',
+    alertsBtn: '🔔 Lülita teavitused sisse', alertsDenied: 'Teavitused on keelatud. Luba need: Seaded → Teavitused → Praamid.',
+    alertsIos: 'iPhone\'is töötavad teavitused ainult avaekraanile lisatud rakenduses:', iosSteps: ['Safaris vajuta Jaga-nuppu (□↑)', 'Vali "Lisa avaekraanile"', 'Ava Praamid avaekraanilt'],
+    alertsNone: 'See brauser ei toeta teavitusi.', testAlert: '🔔 Testi', testSent: 'Test saadetud, teavitus tuleb ~30 s pärast.',
+    saved: '✓ Salvestatud', needProfile: 'Täida e-post ja numbrimärk.', needAlerts: 'Lülita teavitused sisse, muidu ei saa sa broneeringust teada.',
+    needToken: 'Lisa kutsekood (⚙︎).', invited: '✓ Kutse vastu võetud. Nüüd sisesta oma andmed (👤).', copied: 'Kutse kopeeritud. Saada see sõnumiga.',
+    payTitle: 'Maksa pilet', payHint: 'Broneering on hoitud ~14 minutit.', opening: 'Avan panga…',
   },
   en: {
     direction: 'Direction', date: 'Date', departures: 'Departures · free car spots', window: 'Acceptable departures',
     ticket: "Driver's ticket", start: '▶ Start watching', starting: 'Starting…', watches: 'Watches',
     tapHint: 'Tap a departure to pick it. A second tap extends the range.',
-    any: 'any', first: 'first', last: 'last', full: 'full', spots: 'spots', past: 'gone',
+    first: 'first', last: 'last', full: 'full', spots: 'spots', past: 'gone',
     taispilet: 'Full price', sooduspilet: 'Discount', tasuta: 'Free', pusielanik: 'Resident',
-    started: '✓ Watch started. You will get a push when a spot is booked.', noToken: 'Add a GitHub token in settings (⚙︎).',
+    started: '✓ Watch started. You will get an alert when a spot is booked.',
     noRuns: 'No active watches.', cancel: 'Cancel', logs: 'log', searching: 'searching', queued: 'queued',
-    success: 'finished', failure: 'failed', cancelled: 'cancelled', settings: 'Settings', token: 'GitHub token',
-    tokenHelp: 'A fine-grained token for this repo only, with "Actions: Read and write". Stored only in this browser.',
-    secretsHelp: 'Personal details (email, phone, plate, isikukood) and the ntfy topic are repo Secrets, not here. See the README.',
-    testNotify: '🔔 Test notification', save: 'Save', testSent: 'Test started; the push should arrive in ~30 s.',
+    success: 'finished', failure: 'failed', cancelled: 'cancelled', settings: 'Settings', token: 'Invite code (GitHub token)',
+    tokenHelp: 'You get it in an invite link from whoever invited you, or make one: a fine-grained token for this repo only with "Actions: Read and write". Stored only on this phone.',
+    pasteCode: '📋 Paste code', family: 'Family', familyHelp: 'Send an invite to a family member. The link contains the code that can start watches, so only send it to people you trust.',
+    shareInvite: '📤 Share invite', save: 'Save', close: 'Close', fix: 'Set up',
     loadErr: 'praamid.ee is not answering', none: 'No departures on this day.', updated: 'updated',
+    setupTitle: 'Before you start:', stepToken: 'Add the invite code', stepProfile: 'Enter your details', stepAlerts: 'Turn on alerts', stepHome: 'Add Praamid to the Home Screen', copyHome: '📋 Copy code + how', homeCopied: 'Code copied. Now:',
+    profileTitle: 'Your details', profileHelp: 'Stored only on this phone. When you start a watch they are encrypted so only the bot can read them.',
+    pName: 'Nickname (shown in the watch list)', pEmail: 'Email (the ticket is sent here)', pReg: 'Car plate', pPhone: 'Phone',
+    pIsik: 'Isikukood (only for the resident ticket)', pBank: 'Your bank (and a backup)', noBank: '— none —',
+    alerts: 'Alerts', alertsOn: '✓ Alerts are on for this phone.', alertsOff: 'Alerts are off.',
+    alertsBtn: '🔔 Turn on alerts', alertsDenied: 'Alerts are blocked. Allow them in Settings → Notifications → Praamid.',
+    alertsIos: 'On iPhone, alerts only work in the app added to the Home Screen:', iosSteps: ['In Safari tap Share (□↑)', 'Choose "Add to Home Screen"', 'Open Praamid from the Home Screen'],
+    alertsNone: 'This browser does not support alerts.', testAlert: '🔔 Test', testSent: 'Test sent; the alert should arrive in ~30 s.',
+    saved: '✓ Saved', needProfile: 'Fill in email and car plate.', needAlerts: 'Turn on alerts, or you will never hear about a booking.',
+    needToken: 'Add the invite code (⚙︎).', invited: '✓ Invite accepted. Now enter your details (👤).', copied: 'Invite copied. Send it in a message.',
+    payTitle: 'Pay the ticket', payHint: 'The booking is held for ~14 minutes.', opening: 'Opening your bank…',
   },
 };
 
 // ── state ───────────────────────────────────────────────────────────────────
 const LS = 'praamid_bot_v2';
-const guessRepo = () => {
+const REPO = (() => {
   const m = location.hostname.match(/^([^.]+)\.github\.io$/);
   const p = location.pathname.split('/').filter(Boolean)[0];
-  return m && p ? `${m[1]}/${p}` : 'itumi/praamid_bot';
-};
+  return m && p ? `${m[1]}/${p}` : 'itumi/praamid';
+})();
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Tallinn' }).format(new Date());
-const S = Object.assign({ lang: 'et', direction: 'KV', date: today(), from: '', to: '', passenger: 'taispilet', token: '', repo: guessRepo() },
+const S = Object.assign({ lang: 'et', direction: 'KV', date: today(), from: '', to: '', passenger: 'taispilet', token: '', profile: {} },
   JSON.parse(localStorage.getItem(LS) || '{}'));
+delete S.repo; // older versions stored the repo name (renamed since)
+S.profile = Object.assign({ name: '', email: '', reg: '', phone: '', isikukood: '', banks: ['luminor'], push: null }, S.profile || {});
 if (S.date < today()) S.date = today();
 const save = () => localStorage.setItem(LS, JSON.stringify(S));
 let events = [];
+let KEYS = null;
 
 const $ = (id) => document.getElementById(id);
 const t = (k) => (T[S.lang] && T[S.lang][k]) || T.en[k] || k;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hhmm = (e) => String(e.dtstart).slice(11, 16);
 const msg = (el, text, cls = '') => { el.textContent = text; el.className = 'msg ' + cls; };
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+const profileReady = () => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(S.profile.email) && S.profile.reg.trim().length >= 2;
+const alertsReady = () => Boolean(S.profile.push && S.profile.push.endpoint);
+
+async function keys() {
+  if (!KEYS) KEYS = await (await fetch('keys.json', { cache: 'no-cache' })).json();
+  return KEYS;
+}
+
+// ── links in the URL: #invite=<token>, #pay=<links> ────────────────────────
+function handleHash() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('invite')) {
+    S.token = h.get('invite').trim(); save();
+    history.replaceState(null, '', location.pathname);
+    msg($('msg'), t('invited'), 'ok');
+  }
+  if (h.get('pay')) {
+    let links = [];
+    try { links = JSON.parse(new TextDecoder().decode(unb64(h.get('pay')))); } catch (_) {}
+    links = (Array.isArray(links) ? links : []).filter((l) => { try { return PAY_HOSTS.includes(new URL(l.url).hostname); } catch (_) { return false; } });
+    history.replaceState(null, '', location.pathname);
+    if (links.length) showPay(links);
+  }
+}
+function showPay(links) {
+  $('payLinks').innerHTML = links.map((l) => `<a href="${esc(l.url)}" rel="noopener">${esc(l.label)}</a>`).join('');
+  $('payScreen').hidden = false;
+  if (links.length === 1) { $('payLinks').insertAdjacentHTML('beforebegin', `<p class="note">${t('opening')}</p>`); setTimeout(() => { location.href = links[0].url; }, 400); }
+}
+$('payClose').onclick = () => { $('payScreen').hidden = true; };
+window.addEventListener('hashchange', handleHash);
 
 // ── rendering ───────────────────────────────────────────────────────────────
 function renderStatic() {
@@ -196,7 +320,27 @@ function renderStatic() {
     .map((p) => `<option value="${p}" ${p === S.passenger ? 'selected' : ''}>${t(p)}</option>`).join('');
   $('date').value = S.date;
   $('date').min = today();
+  renderSetup();
   renderEvents();
+}
+
+function renderSetup() {
+  const steps = { stepToken: Boolean(S.token), stepProfile: profileReady(), stepAlerts: alertsReady() };
+  for (const [id, ok] of Object.entries(steps)) $(id).classList.toggle('done', ok);
+  // iPhone: alerts need the Home Screen app, which has its own storage, so do that first.
+  const needHome = isIOS && !standalone() && !alertsReady();
+  $('stepHome').hidden = !needHome;
+  if (!needHome) $('homeSteps').hidden = true;
+  $('setup').hidden = !needHome && Object.values(steps).every(Boolean);
+}
+async function copyForHome() {
+  const steps = T[S.lang].iosSteps.slice();
+  if (S.token) {
+    try { await navigator.clipboard.writeText(`${location.origin}${location.pathname}#invite=${encodeURIComponent(S.token)}`); steps.unshift(t('homeCopied')); } catch (_) {}
+  }
+  steps.push(S.lang === 'et' ? 'Seal: ⚙︎ → "Kleebi kood" → Salvesta' : 'There: ⚙︎ → "Paste code" → Save');
+  $('homeSteps').innerHTML = steps.map((x) => `<li>${esc(x)}</li>`).join('');
+  $('homeSteps').hidden = false;
 }
 
 function renderEvents() {
@@ -229,12 +373,82 @@ async function loadEvents() {
   renderEvents();
 }
 
+// ── profile + alerts ────────────────────────────────────────────────────────
+function fillProfileForm() {
+  const p = S.profile;
+  $('pName').value = p.name; $('pEmail').value = p.email; $('pReg').value = p.reg; $('pPhone').value = p.phone; $('pIsik').value = p.isikukood;
+  const opts = (sel, allowNone) => (allowNone ? `<option value="">${t('noBank')}</option>` : '') +
+    Object.entries(BANKS).map(([k, v]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${v}</option>`).join('');
+  $('pBank1').innerHTML = opts(p.banks[0] || 'luminor', false);
+  $('pBank2').innerHTML = opts(p.banks[1] || '', true);
+  renderAlertsBox();
+}
+function readProfileForm() {
+  const p = S.profile;
+  p.name = $('pName').value.trim().replace(/[^\p{L}\p{N} ._-]/gu, '').slice(0, 20);
+  p.email = $('pEmail').value.trim(); p.reg = $('pReg').value.trim().toUpperCase().replace(/\s+/g, '');
+  p.phone = $('pPhone').value.trim(); p.isikukood = $('pIsik').value.trim();
+  p.banks = [$('pBank1').value, $('pBank2').value].filter((b, i, a) => b && a.indexOf(b) === i);
+  save(); renderSetup();
+}
+function renderAlertsBox() {
+  const box = $('alertsBox');
+  if (alertsReady()) { box.innerHTML = `<p class="note">${t('alertsOn')}</p>`; return; }
+  if (isIOS && !standalone()) {
+    box.innerHTML = `<p class="note">${t('alertsIos')}</p><ol class="steps">${T[S.lang].iosSteps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>`;
+    return;
+  }
+  if (!pushSupported()) { box.innerHTML = `<p class="note">${t('alertsNone')}</p>`; return; }
+  if (Notification.permission === 'denied') { box.innerHTML = `<p class="note">${t('alertsDenied')}</p>`; return; }
+  box.innerHTML = `<p class="note">${t('alertsOff')}</p><button class="btn3" id="enableAlerts">${t('alertsBtn')}</button>`;
+  $('enableAlerts').onclick = enableAlerts;
+}
+async function enableAlerts() {
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { renderAlertsBox(); return; }
+    const reg = await navigator.serviceWorker.register('sw.js');
+    await navigator.serviceWorker.ready;
+    const k = await keys();
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64(k.vapidPublicKey) });
+    S.profile.push = sub.toJSON(); save();
+    renderAlertsBox(); renderSetup();
+  } catch (e) {
+    msg($('profileMsg'), e.message, 'err');
+  }
+}
+// Keep the stored subscription in step with the browser's (it can change or vanish).
+async function syncPush() {
+  if (!pushSupported() || !S.profile.push) return;
+  try {
+    const reg = await navigator.serviceWorker.register('sw.js');
+    const sub = await reg.pushManager.getSubscription();
+    const now = sub ? sub.toJSON() : null;
+    if (!now || Notification.permission !== 'granted') { S.profile.push = null; }
+    else if (now.endpoint !== S.profile.push.endpoint) { S.profile.push = now; }
+    save(); renderSetup();
+  } catch (_) {}
+}
+
+async function encryptedProfile() {
+  const k = await keys();
+  const pub = await crypto.subtle.importKey('spki', unb64(k.profilePublicKey), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
+  const aes = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const p = S.profile;
+  const body = { name: p.name, email: p.email, reg: p.reg, phone: p.phone, isikukood: p.isikukood, banks: p.banks, push: p.push };
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, new TextEncoder().encode(JSON.stringify(body)));
+  const wrapped = await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, pub, await crypto.subtle.exportKey('raw', aes));
+  return ['v1', b64(wrapped), b64(iv), b64(ct)].join('.');
+}
+
 // ── GitHub Actions ──────────────────────────────────────────────────────────
 async function gh(path, opts = {}) {
   const headers = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
   if (S.token) headers.Authorization = `Bearer ${S.token}`;
   if (opts.body) headers['Content-Type'] = 'application/json';
-  const r = await fetch(`https://api.github.com/repos/${S.repo}${path}`, { ...opts, headers });
+  const r = await fetch(`https://api.github.com/repos/${REPO}${path}`, { ...opts, headers });
   if (!r.ok) {
     let detail = '';
     try { detail = (await r.json()).message; } catch (_) {}
@@ -244,17 +458,17 @@ async function gh(path, opts = {}) {
 }
 
 async function dispatch(inputs) {
-  if (!S.token) throw new Error(t('noToken'));
-  const repo = await gh('');
+  if (!S.token) throw new Error(t('needToken'));
+  const profile = await encryptedProfile();
   await gh('/actions/workflows/watch.yml/dispatches', {
-    method: 'POST', body: JSON.stringify({ ref: repo.default_branch || 'main', inputs }),
+    method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { ...inputs, who: S.profile.name || '', profile } }),
   });
 }
 
 async function loadRuns() {
   let runs;
   try {
-    runs = (await gh('/actions/workflows/watch.yml/runs?per_page=12')).workflow_runs || [];
+    runs = (await gh('/actions/workflows/watch.yml/runs?per_page=15')).workflow_runs || [];
   } catch (e) {
     $('runs').innerHTML = `<div class="empty">${esc(e.message)}</div>`;
     return;
@@ -278,6 +492,8 @@ document.addEventListener('click', async (ev) => {
   const el = ev.target.closest('button');
   if (!el) return;
   if (el.dataset.lang) { S.lang = el.dataset.lang; save(); renderStatic(); loadRuns(); }
+  else if (el.dataset.open === 'profile') openProfile();
+  else if (el.dataset.open === 'settings') openSettings();
   else if (el.dataset.dir) { S.direction = el.dataset.dir; S.from = S.to = ''; save(); renderStatic(); loadEvents(); }
   else if (el.dataset.time) {
     const x = el.dataset.time;
@@ -305,38 +521,69 @@ $('date').onchange = (e) => { if (e.target.value) { S.date = e.target.value; S.f
 $('from').onchange = (e) => { S.from = e.target.value; save(); renderEvents(); };
 $('to').onchange = (e) => { S.to = e.target.value; save(); renderEvents(); };
 $('passenger').onchange = (e) => { S.passenger = e.target.value; save(); };
+$('refreshRuns').onclick = loadRuns;
+$('copyForHome').onclick = copyForHome;
 
 $('start').onclick = async () => {
   const btn = $('start');
-  btn.disabled = true; btn.textContent = t('starting'); msg($('msg'), '');
+  msg($('msg'), '');
+  if (!S.token) { msg($('msg'), t('needToken'), 'err'); openSettings(); return; }
+  if (!profileReady()) { msg($('msg'), t('needProfile'), 'err'); openProfile(); return; }
+  if (!alertsReady()) { msg($('msg'), t('needAlerts'), 'err'); openProfile(); return; }
+  if (S.passenger === 'pusielanik' && !/^\d{11}$/.test(S.profile.isikukood)) { msg($('msg'), t('pIsik'), 'err'); openProfile(); return; }
+  btn.disabled = true; btn.textContent = t('starting');
   try {
     await dispatch({ direction: S.direction, date: S.date, from: S.from, to: S.to, passenger: S.passenger, mode: 'watch', round: '0' });
     msg($('msg'), t('started'), 'ok');
     setTimeout(loadRuns, 3000); setTimeout(loadRuns, 9000);
   } catch (e) {
     msg($('msg'), e.message, 'err');
-    if (!S.token) $('settings').showModal();
   } finally {
     btn.disabled = false; btn.textContent = t('start');
   }
 };
 
-$('openSettings').onclick = () => { $('token').value = S.token; $('repo').value = S.repo; $('settings').showModal(); };
-$('closeSettings').onclick = () => {
-  S.token = $('token').value.trim(); S.repo = $('repo').value.trim() || guessRepo(); save();
-  $('settings').close(); loadRuns();
+function openProfile() { fillProfileForm(); msg($('profileMsg'), ''); $('profile').showModal(); }
+$('openProfile').onclick = openProfile;
+$('saveProfile').onclick = () => {
+  readProfileForm();
+  if (!profileReady()) { msg($('profileMsg'), t('needProfile'), 'err'); return; }
+  $('profile').close();
 };
-$('testNotify').onclick = async () => {
-  S.token = $('token').value.trim(); S.repo = $('repo').value.trim() || guessRepo(); save();
+$('testAlert').onclick = async () => {
+  readProfileForm();
+  if (!alertsReady()) { msg($('profileMsg'), t('needAlerts'), 'err'); return; }
   try {
     await dispatch({ direction: S.direction, date: today(), from: '', to: '', passenger: S.passenger, mode: 'test-notify', round: '0' });
-    msg($('settingsMsg'), t('testSent'), 'ok');
-  } catch (e) { msg($('settingsMsg'), e.message, 'err'); }
+    msg($('profileMsg'), t('testSent'), 'ok');
+  } catch (e) { msg($('profileMsg'), e.message, 'err'); }
 };
 
+function openSettings() { $('token').value = S.token; msg($('settingsMsg'), ''); $('settings').showModal(); }
+$('openSettings').onclick = openSettings;
+$('closeSettings').onclick = () => { S.token = $('token').value.trim(); save(); renderSetup(); $('settings').close(); loadRuns(); };
+$('pasteToken').onclick = async () => {
+  try {
+    const txt = (await navigator.clipboard.readText()).trim();
+    const m = txt.match(/invite=([^&\s]+)/);
+    $('token').value = m ? decodeURIComponent(m[1]) : txt;
+  } catch (e) { msg($('settingsMsg'), e.message, 'err'); }
+};
+$('shareInvite').onclick = async () => {
+  const token = $('token').value.trim() || S.token;
+  if (!token) { msg($('settingsMsg'), t('needToken'), 'err'); return; }
+  const url = `${location.origin}${location.pathname}#invite=${encodeURIComponent(token)}`;
+  try {
+    if (navigator.share) await navigator.share({ title: 'Praamid', url });
+    else { await navigator.clipboard.writeText(url); msg($('settingsMsg'), t('copied'), 'ok'); }
+  } catch (_) { /* share sheet closed */ }
+};
+
+handleHash();
 renderStatic();
 loadEvents();
 loadRuns();
+syncPush();
 setInterval(() => { if (!document.hidden) loadEvents(); }, 30000);
 setInterval(() => { if (!document.hidden) loadRuns(); }, 45000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadEvents(); loadRuns(); } });
