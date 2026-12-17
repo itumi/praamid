@@ -84,6 +84,8 @@
   #payScreen { position: fixed; inset: 0; background: var(--bg); z-index: 10; display: flex; align-items: center; justify-content: center; padding: 24px; }
   #payScreen > div { width: 100%; max-width: 400px; text-align: center; }
   #payScreen a { display: block; margin-top: 12px; padding: 16px; border-radius: 12px; background: var(--green); color: #fff; font-weight: 700; font-size: 18px; text-decoration: none; }
+  .note.ok { color: var(--green); }
+  summary { cursor: pointer; }
   .steps { margin: 6px 0 0; padding-left: 20px; color: var(--muted); font-size: 14px; }
   .steps li { margin: 4px 0; }
 </style>
@@ -108,7 +110,7 @@
 
   <div class="setup" id="setup" hidden>
     <b data-t="setupTitle"></b>
-    <div class="step" id="stepHome" hidden><span data-t="stepHome"></span><button id="copyForHome" data-t="copyHome"></button></div>
+    <div class="step" id="stepHome" hidden><span data-t="stepHome"></span><button id="showHomeSteps" data-t="how"></button></div>
     <ol class="steps" id="homeSteps" hidden></ol>
     <div class="step" id="stepToken"><span data-t="stepToken"></span><button data-open="settings" data-t="fix"></button></div>
     <div class="step" id="stepProfile"><span data-t="stepProfile"></span><button data-open="profile" data-t="fix"></button></div>
@@ -176,18 +178,29 @@
 
 <dialog id="settings">
   <h3 data-t="settings"></h3>
-  <div class="label" data-t="token"></div>
-  <input class="field" id="token" type="password" autocomplete="off" placeholder="github_pat_…">
-  <p data-t="tokenHelp"></p>
-  <button class="btn3" id="pasteToken" data-t="pasteCode"></button>
-  <div class="label" data-t="family"></div>
-  <p data-t="familyHelp"></p>
-  <button class="btn3" id="shareInvite" data-t="shareInvite"></button>
+  <form id="unlockForm" method="dialog">
+    <div class="label" data-t="password"></div>
+    <input name="username" value="Praamid" autocomplete="username" tabindex="-1" aria-hidden="true" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none">
+    <input class="field" id="password" name="password" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <p id="unlockState"></p>
+    <button class="btn3" type="submit" id="unlock" data-t="unlock"></button>
+  </form>
+  <div class="msg" id="settingsMsg"></div>
+  <details style="margin-top:14px">
+    <summary class="note" data-t="changePw"></summary>
+    <p data-t="changePwHelp"></p>
+    <div class="label" data-t="newPassword"></div>
+    <input class="field" id="newPassword" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <div class="label" data-t="token"></div>
+    <input class="field" id="token" type="password" autocomplete="off" placeholder="github_pat_…">
+    <p data-t="tokenHelp"></p>
+    <button class="btn3" id="setPassword" data-t="setPassword"></button>
+    <div class="msg" id="pwMsg"></div>
+  </details>
   <div class="row" style="margin-top:16px">
     <span style="flex:1"></span>
-    <button class="btn2" id="closeSettings" data-t="save"></button>
+    <button class="btn2" id="closeSettings" data-t="close"></button>
   </div>
-  <div class="msg" id="settingsMsg"></div>
 </dialog>
 
 <script>
@@ -205,12 +218,15 @@ const T = {
     taispilet: 'Täispilet', sooduspilet: 'Sooduspilet', tasuta: 'Tasuta', pusielanik: 'Püsielanik',
     started: '✓ Jälgimine käivitatud. Saad teavituse, kui koht on broneeritud.',
     noRuns: 'Aktiivseid jälgimisi pole.', cancel: 'Tühista', logs: 'logi', searching: 'otsib', queued: 'järjekorras',
-    success: 'lõpetatud', failure: 'viga', cancelled: 'tühistatud', settings: 'Seaded', token: 'Kutsekood (GitHubi token)',
-    tokenHelp: 'Saad selle kutselingiga sellelt, kes sind kutsus, või loo ise: fine-grained token ainult selle repo jaoks, õigus "Actions: Read and write". Hoitakse ainult selles telefonis.',
-    pasteCode: '📋 Kleebi kood', family: 'Pere', familyHelp: 'Saada kutse pereliikmele. Link sisaldab koodi, millega saab jälgimisi käivitada, nii et saada see ainult inimestele, keda usaldad.',
-    shareInvite: '📤 Jaga kutset', save: 'Salvesta', close: 'Sulge', fix: 'Seadista',
+    success: 'lõpetatud', failure: 'viga', cancelled: 'tühistatud', settings: 'Seaded', password: 'Pere parool', unlock: 'Ava', unlocked: '✓ Selles telefonis avatud.', locked: 'Sisesta pere parool, et saaks jälgimisi alustada.',
+    noVault: 'Pere parooli pole veel määratud: tee seda allpool.', wrongPw: 'Vale parool.', how: 'Kuidas?',
+    changePw: 'Määra või muuda pere parooli', changePwHelp: 'Parool lukustab GitHubi tokeni, mida leht vajab. Kasuta pikka parooli (nt 4 sõna), sest lukustatud token on avalik.',
+    newPassword: 'Uus pere parool (vähemalt 10 märki)', token: 'GitHubi token (ainult esimesel korral)', setPassword: '🔑 Salvesta parool',
+    tokenHelp: 'Fine-grained token ainult selle repo jaoks, õigus "Actions: Read and write". Pole vaja, kui see telefon on juba avatud.',
+    pwShort: 'Parool on liiga lühike (vähemalt 10 märki).', pwSaved: '✓ Salvestatud. Teised telefonid saavad uut parooli kasutada ~1 minuti pärast.',
+    save: 'Salvesta', close: 'Sulge', fix: 'Seadista',
     loadErr: 'praamid.ee ei vasta', none: 'Sel päeval väljumisi pole.', updated: 'uuendatud',
-    setupTitle: 'Enne alustamist:', stepToken: 'Lisa kutsekood', stepProfile: 'Sisesta oma andmed', stepAlerts: 'Lülita teavitused sisse', stepHome: 'Lisa Praamid avaekraanile', copyHome: '📋 Kopeeri kood + juhis', homeCopied: 'Kood on kopeeritud. Nüüd:',
+    setupTitle: 'Enne alustamist:', stepToken: 'Sisesta pere parool', stepProfile: 'Sisesta oma andmed', stepAlerts: 'Lülita teavitused sisse', stepHome: 'Lisa Praamid avaekraanile',
     profileTitle: 'Sinu andmed', profileHelp: 'Hoitakse ainult selles telefonis. Jälgimise alustamisel krüpteeritakse need nii, et ainult bot saab neid lugeda.',
     pName: 'Hüüdnimi (näha jälgimiste nimekirjas)', pEmail: 'E-post (pilet saadetakse siia)', pReg: 'Auto numbrimärk', pPhone: 'Telefon',
     pIsik: 'Isikukood (ainult püsielaniku piletiks)', pBank: 'Sinu pank (ja varupank)', noBank: '— pole —',
@@ -219,7 +235,7 @@ const T = {
     alertsIos: 'iPhone\'is töötavad teavitused ainult avaekraanile lisatud rakenduses:', iosSteps: ['Safaris vajuta Jaga-nuppu (□↑)', 'Vali "Lisa avaekraanile"', 'Ava Praamid avaekraanilt'],
     alertsNone: 'See brauser ei toeta teavitusi.', testAlert: '🔔 Testi', testSent: 'Test saadetud, teavitus tuleb ~30 s pärast.',
     saved: '✓ Salvestatud', needProfile: 'Täida e-post ja numbrimärk.', needAlerts: 'Lülita teavitused sisse, muidu ei saa sa broneeringust teada.',
-    needToken: 'Lisa kutsekood (⚙︎).', invited: '✓ Kutse vastu võetud. Nüüd sisesta oma andmed (👤).', copied: 'Kutse kopeeritud. Saada see sõnumiga.',
+    needToken: 'Sisesta pere parool (⚙︎).',
     payTitle: 'Maksa pilet', payHint: 'Broneering on hoitud ~14 minutit.', opening: 'Avan panga…',
   },
   en: {
@@ -230,12 +246,15 @@ const T = {
     taispilet: 'Full price', sooduspilet: 'Discount', tasuta: 'Free', pusielanik: 'Resident',
     started: '✓ Watch started. You will get an alert when a spot is booked.',
     noRuns: 'No active watches.', cancel: 'Cancel', logs: 'log', searching: 'searching', queued: 'queued',
-    success: 'finished', failure: 'failed', cancelled: 'cancelled', settings: 'Settings', token: 'Invite code (GitHub token)',
-    tokenHelp: 'You get it in an invite link from whoever invited you, or make one: a fine-grained token for this repo only with "Actions: Read and write". Stored only on this phone.',
-    pasteCode: '📋 Paste code', family: 'Family', familyHelp: 'Send an invite to a family member. The link contains the code that can start watches, so only send it to people you trust.',
-    shareInvite: '📤 Share invite', save: 'Save', close: 'Close', fix: 'Set up',
+    success: 'finished', failure: 'failed', cancelled: 'cancelled', settings: 'Settings', password: 'Family password', unlock: 'Unlock', unlocked: '✓ Unlocked on this phone.', locked: 'Enter the family password to start watches.',
+    noVault: 'No family password set yet: set one below.', wrongPw: 'Wrong password.', how: 'How?',
+    changePw: 'Set or change the family password', changePwHelp: 'The password locks the GitHub token the page needs. Use a long one (e.g. 4 words): the locked token is public.',
+    newPassword: 'New family password (at least 10 characters)', token: 'GitHub token (first time only)', setPassword: '🔑 Save password',
+    tokenHelp: 'A fine-grained token for this repo only with "Actions: Read and write". Not needed if this phone is already unlocked.',
+    pwShort: 'The password is too short (at least 10 characters).', pwSaved: '✓ Saved. Other phones can use the new password in ~1 minute.',
+    save: 'Save', close: 'Close', fix: 'Set up',
     loadErr: 'praamid.ee is not answering', none: 'No departures on this day.', updated: 'updated',
-    setupTitle: 'Before you start:', stepToken: 'Add the invite code', stepProfile: 'Enter your details', stepAlerts: 'Turn on alerts', stepHome: 'Add Praamid to the Home Screen', copyHome: '📋 Copy code + how', homeCopied: 'Code copied. Now:',
+    setupTitle: 'Before you start:', stepToken: 'Enter the family password', stepProfile: 'Enter your details', stepAlerts: 'Turn on alerts', stepHome: 'Add Praamid to the Home Screen',
     profileTitle: 'Your details', profileHelp: 'Stored only on this phone. When you start a watch they are encrypted so only the bot can read them.',
     pName: 'Nickname (shown in the watch list)', pEmail: 'Email (the ticket is sent here)', pReg: 'Car plate', pPhone: 'Phone',
     pIsik: 'Isikukood (only for the resident ticket)', pBank: 'Your bank (and a backup)', noBank: '— none —',
@@ -244,7 +263,7 @@ const T = {
     alertsIos: 'On iPhone, alerts only work in the app added to the Home Screen:', iosSteps: ['In Safari tap Share (□↑)', 'Choose "Add to Home Screen"', 'Open Praamid from the Home Screen'],
     alertsNone: 'This browser does not support alerts.', testAlert: '🔔 Test', testSent: 'Test sent; the alert should arrive in ~30 s.',
     saved: '✓ Saved', needProfile: 'Fill in email and car plate.', needAlerts: 'Turn on alerts, or you will never hear about a booking.',
-    needToken: 'Add the invite code (⚙︎).', invited: '✓ Invite accepted. Now enter your details (👤).', copied: 'Invite copied. Send it in a message.',
+    needToken: 'Enter the family password (⚙︎).',
     payTitle: 'Pay the ticket', payHint: 'The booking is held for ~14 minutes.', opening: 'Opening your bank…',
   },
 };
@@ -284,14 +303,9 @@ async function keys() {
   return KEYS;
 }
 
-// ── links in the URL: #invite=<token>, #pay=<links> ────────────────────────
+// ── pay links from an alert: #pay=<links> ───────────────────────────────────
 function handleHash() {
   const h = new URLSearchParams(location.hash.slice(1));
-  if (h.get('invite')) {
-    S.token = h.get('invite').trim(); save();
-    history.replaceState(null, '', location.pathname);
-    msg($('msg'), t('invited'), 'ok');
-  }
   if (h.get('pay')) {
     let links = [];
     try { links = JSON.parse(new TextDecoder().decode(unb64(h.get('pay')))); } catch (_) {}
@@ -333,14 +347,36 @@ function renderSetup() {
   if (!needHome) $('homeSteps').hidden = true;
   $('setup').hidden = !needHome && Object.values(steps).every(Boolean);
 }
-async function copyForHome() {
-  const steps = T[S.lang].iosSteps.slice();
-  if (S.token) {
-    try { await navigator.clipboard.writeText(`${location.origin}${location.pathname}#invite=${encodeURIComponent(S.token)}`); steps.unshift(t('homeCopied')); } catch (_) {}
-  }
-  steps.push(S.lang === 'et' ? 'Seal: ⚙︎ → "Kleebi kood" → Salvesta' : 'There: ⚙︎ → "Paste code" → Save');
-  $('homeSteps').innerHTML = steps.map((x) => `<li>${esc(x)}</li>`).join('');
+function showHomeSteps() {
+  $('homeSteps').innerHTML = T[S.lang].iosSteps.map((x) => `<li>${esc(x)}</li>`).join('');
   $('homeSteps').hidden = false;
+}
+
+// ── family password: docs/vault.json holds the GitHub token, locked with it ─
+const PW_ITER = 600000;
+let VAULT; // undefined = not loaded, null = none yet
+async function vault() {
+  if (VAULT === undefined) {
+    try { const r = await fetch('vault.json', { cache: 'no-cache' }); VAULT = r.ok ? await r.json() : null; } catch (_) { VAULT = null; }
+  }
+  return VAULT;
+}
+async function pwKey(pw, salt, iter) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function lockToken(token, pw) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await pwKey(pw, salt, PW_ITER), new TextEncoder().encode(token));
+  return { v: 1, kdf: 'PBKDF2-SHA256', iter: PW_ITER, salt: b64(salt), iv: b64(iv), data: b64(ct) };
+}
+async function unlockToken(pw) {
+  const v = await vault();
+  if (!v) throw new Error(t('noVault'));
+  try {
+    const key = await pwKey(pw, unb64(v.salt), v.iter);
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(v.iv) }, key, unb64(v.data)));
+  } catch (_) { throw new Error(t('wrongPw')); }
 }
 
 function renderEvents() {
@@ -444,11 +480,12 @@ async function encryptedProfile() {
 }
 
 // ── GitHub Actions ──────────────────────────────────────────────────────────
-async function gh(path, opts = {}) {
+async function gh(path, opts = {}, token = S.token) {
   const headers = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
-  if (S.token) headers.Authorization = `Bearer ${S.token}`;
+  if (token) headers.Authorization = `Bearer ${token}`;
   if (opts.body) headers['Content-Type'] = 'application/json';
   const r = await fetch(`https://api.github.com/repos/${REPO}${path}`, { ...opts, headers });
+  if (r.status === 401 && token && token === S.token) { S.token = ''; save(); renderSetup(); }
   if (!r.ok) {
     let detail = '';
     try { detail = (await r.json()).message; } catch (_) {}
@@ -522,7 +559,7 @@ $('from').onchange = (e) => { S.from = e.target.value; save(); renderEvents(); }
 $('to').onchange = (e) => { S.to = e.target.value; save(); renderEvents(); };
 $('passenger').onchange = (e) => { S.passenger = e.target.value; save(); };
 $('refreshRuns').onclick = loadRuns;
-$('copyForHome').onclick = copyForHome;
+$('showHomeSteps').onclick = showHomeSteps;
 
 $('start').onclick = async () => {
   const btn = $('start');
@@ -559,24 +596,41 @@ $('testAlert').onclick = async () => {
   } catch (e) { msg($('profileMsg'), e.message, 'err'); }
 };
 
-function openSettings() { $('token').value = S.token; msg($('settingsMsg'), ''); $('settings').showModal(); }
+async function openSettings() {
+  $('password').value = ''; $('newPassword').value = ''; $('token').value = '';
+  msg($('settingsMsg'), ''); msg($('pwMsg'), '');
+  $('settings').showModal();
+  const v = await vault();
+  $('unlockState').textContent = S.token ? t('unlocked') : v ? t('locked') : t('noVault');
+  $('unlockState').className = S.token ? 'note ok' : 'note';
+  $('settings').querySelector('details').open = !v;
+}
 $('openSettings').onclick = openSettings;
-$('closeSettings').onclick = () => { S.token = $('token').value.trim(); save(); renderSetup(); $('settings').close(); loadRuns(); };
-$('pasteToken').onclick = async () => {
+$('closeSettings').onclick = () => $('settings').close();
+$('unlockForm').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const btn = $('unlock');
+  btn.disabled = true; msg($('settingsMsg'), '…');
   try {
-    const txt = (await navigator.clipboard.readText()).trim();
-    const m = txt.match(/invite=([^&\s]+)/);
-    $('token').value = m ? decodeURIComponent(m[1]) : txt;
+    S.token = await unlockToken($('password').value.trim()); save();
+    msg($('settingsMsg'), t('unlocked'), 'ok');
+    renderSetup(); loadRuns();
+    setTimeout(() => $('settings').close(), 700);
   } catch (e) { msg($('settingsMsg'), e.message, 'err'); }
+  finally { btn.disabled = false; }
 };
-$('shareInvite').onclick = async () => {
-  const token = $('token').value.trim() || S.token;
-  if (!token) { msg($('settingsMsg'), t('needToken'), 'err'); return; }
-  const url = `${location.origin}${location.pathname}#invite=${encodeURIComponent(token)}`;
+$('setPassword').onclick = async () => {
+  const pw = $('newPassword').value.trim(), token = $('token').value.trim() || S.token;
+  if (pw.length < 10) { msg($('pwMsg'), t('pwShort'), 'err'); return; }
+  if (!token) { msg($('pwMsg'), t('token'), 'err'); return; }
+  $('setPassword').disabled = true; msg($('pwMsg'), '…');
   try {
-    if (navigator.share) await navigator.share({ title: 'Praamid', url });
-    else { await navigator.clipboard.writeText(url); msg($('settingsMsg'), t('copied'), 'ok'); }
-  } catch (_) { /* share sheet closed */ }
+    const locked = await lockToken(token, pw);
+    await gh('/actions/workflows/set-password.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { vault: JSON.stringify(locked) } }) }, token);
+    S.token = token; save(); VAULT = locked;
+    msg($('pwMsg'), t('pwSaved'), 'ok'); renderSetup(); loadRuns();
+  } catch (e) { msg($('pwMsg'), e.message, 'err'); }
+  finally { $('setPassword').disabled = false; }
 };
 
 handleHash();

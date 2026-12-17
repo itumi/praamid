@@ -29,9 +29,10 @@ or logged.
 3. **`docs/`**: the Pages app. `index.html` reads `/online/events` directly (praamid sends
    `Access-Control-Allow-Origin: *` on GET), keeps the person's details + push subscription in localStorage,
    encrypts them with `keys.json`'s `profilePublicKey` (WebCrypto) and dispatches/lists/cancels runs via the
-   GitHub REST API with a fine-grained PAT ("invite code", shared with `#invite=<token>` links).
+   GitHub REST API with a fine-grained PAT. The PAT is in `docs/vault.json`, locked with a shared family
+   password (PBKDF2-SHA256 600k → AES-256-GCM); `set-password.yml` commits a new vault the page sends.
    `sw.js` shows pushes; `manifest.webmanifest` makes it installable. iOS push only works from the
-   Home Screen app, whose storage is separate from Safari's (hence the "copy code" step).
+   Home Screen app, whose storage is separate from Safari's (hence a password, typed once per app, rather than a code to paste).
 4. **`legacy/`**: the old browser-driving versions (Tampermonkey userscript, reverse proxy, Python CDP). Not used.
 
 ## Running
