@@ -83,7 +83,7 @@ jobs:
           ROUND: ${{ inputs.round }}
           MAX_MINUTES: "340"
           POLL_SECONDS: ${{ vars.POLL_SECONDS || '20' }}
-          PAY_BANK: ${{ vars.PAY_BANK || 'swedbank' }}
+          PAY_BANKS: ${{ vars.PAY_BANKS || vars.PAY_BANK || 'swedbank,seb,lhv' }}
           RETURN_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
           PRAAMID_EMAIL: ${{ secrets.PRAAMID_EMAIL }}
           PRAAMID_PHONE: ${{ secrets.PRAAMID_PHONE }}

@@ -19,7 +19,9 @@
  *   --round      ROUND       0 for a fresh watch; >0 when Actions restarted it
  *   PRAAMID_EMAIL, PRAAMID_PHONE, PRAAMID_REG, PRAAMID_ISIKUKOOD   (booking details)
  *   NTFY_TOPIC, NTFY_SERVER, NTFY_TOKEN                            (notifications)
- *   PAY_BANK (swedbank | seb | lhv | luminor | krediidipank | citadele), RETURN_URL
+ *   PAY_BANKS  up to 3 of swedbank, seb, lhv, luminor, krediidipank (Coop), citadele, comma-separated;
+ *              the first opens when you tap the alert, each gets a button (old PAY_BANK still works)
+ *   RETURN_URL
  *   POLL_SECONDS (default 20), MAX_MINUTES (default 340: just under the 6 h Actions limit)
  *
  * Outcome is written to $GITHUB_OUTPUT as result=booked|timeout|expired|found|notified.
@@ -51,7 +53,8 @@ const cfg = {
   phone: pick('phone', 'PRAAMID_PHONE'),
   reg: pick('reg', 'PRAAMID_REG'),
   personCode: pick('isikukood', 'PRAAMID_ISIKUKOOD'),
-  bank: pick('bank', 'PAY_BANK', 'swedbank').toLowerCase(),
+  banks: (flag('banks') ?? process.env.PAY_BANKS ?? process.env.PAY_BANK ?? 'swedbank')
+    .split(',').map((b) => b.trim().toLowerCase()).filter(Boolean).slice(0, 3),
   returnUrl: pick('return-url', 'RETURN_URL', praamid.BASE),
   pollMs: Math.max(10, Number(pick('poll', 'POLL_SECONDS', '20')) || 20) * 1000,
   budgetMs: (Number(pick('max-minutes', 'MAX_MINUTES', '340')) || 340) * 60 * 1000,
@@ -102,12 +105,12 @@ async function bookAndNotify(item) {
   const title = `🎫 Booked ${praamid.DIRECTIONS[cfg.direction]} ${time}`;
 
   try {
-    const link = await praamid.createBankLink({ uid, email: cfg.email, bank: cfg.bank, returnUrl: cfg.returnUrl });
-    const amount = link.amount != null ? ` (${Number(link.amount).toFixed(2)} €)` : '';
+    const { links, amount: sum } = await praamid.createBankLinks({ uid, email: cfg.email, banks: cfg.banks, returnUrl: cfg.returnUrl });
+    const amount = sum != null ? ` (${Number(sum).toFixed(2)} €)` : '';
     await notify({
-      title, priority: 5, tags: ['ferry', 'white_check_mark'], click: link.url,
-      message: `${niceDate(cfg.date)} at ${time}: car spot reserved${amount}.${payBy} or it is released. Tap to pay in ${cfg.bank}.`,
-      actions: [{ label: `Pay in ${cfg.bank}`, url: link.url }],
+      title, priority: 5, tags: ['ferry', 'white_check_mark'], click: links[0].url,
+      message: `${niceDate(cfg.date)} at ${time}: car spot reserved${amount}.${payBy} or it is released. Tap to pay in ${links[0].label}.`,
+      actions: links.map((l) => ({ label: `Pay in ${l.label}`, url: l.url })),
     });
   } catch (e) {
     console.log(`! could not create the bank link: ${e.message}`);
@@ -131,7 +134,7 @@ async function main() {
   if (cfg.mode === 'test-notify') {
     const ok = await notify({
       title: '🔔 praamid bot test', priority: 4, tags: ['ferry'],
-      message: `Notifications work. Booking details set: email ${cfg.email ? '✓' : '✗'}, plate ${cfg.reg ? '✓' : '✗'}, phone ${cfg.phone ? '✓' : '✗'}, isikukood ${cfg.personCode ? '✓' : '–'}. Bank: ${cfg.bank}.`,
+      message: `Notifications work. Booking details set: email ${cfg.email ? '✓' : '✗'}, plate ${cfg.reg ? '✓' : '✗'}, phone ${cfg.phone ? '✓' : '✗'}, isikukood ${cfg.personCode ? '✓' : '–'}. Banks: ${cfg.banks.join(', ')}.`,
     });
     output('notified');
     if (!ok) process.exit(1);

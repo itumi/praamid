@@ -45,7 +45,8 @@ There are no tests, linters, or build step.
 - Bank link: `POST /online/bookings/<uid>/payments {type:{code:"IB"}}` → `Location` = paymentId;
   `GET /online/bookings/<uid>/payments/<id>` → `paymentNr`;
   `POST /online/payment-gateway/transactions {paymentNr, bankName, countryCode:"ee", appLink:false, returnUrl}`
-  → `Location` = bank URL. Bank names come from `GET /online/payment-gateway/methods`.
+  → `Location` = bank URL `…open-banking.html?method=EE_LUMINOR_PIS&trx=<id>`. The same `trx` works with any
+  bank's `url` from `GET /online/payment-gateway/methods` (one payment, several bank buttons).
 - Passenger ticket codes: R01 full, R02 discount, R04 free, R03 resident (needs `personCodes` = isikukood).
 - POST endpoints have no CORS preflight support (OPTIONS → 405), so booking can't run in the browser.
 

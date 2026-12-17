@@ -35,8 +35,12 @@ In the repo: **Settings → Secrets and variables → Actions → New repository
 
 Or from a terminal: `gh secret set PRAAMID_EMAIL -R itumi/praamid_bot` (it asks for the value).
 
-Optional **variables** (same page, *Variables* tab): `PAY_BANK` = `swedbank` (default), `seb`, `lhv`,
-`luminor`, `krediidipank` or `citadele`; `POLL_SECONDS` (default `20`).
+Optional **variables** (same page, *Variables* tab):
+- `PAY_BANKS`: up to 3 banks, comma-separated, e.g. `luminor` or `luminor,revolut`. Each gets a
+  "Pay in …" button on the alert; tapping the alert itself opens the first. Choices: `swedbank`, `seb`,
+  `lhv`, `luminor`, `krediidipank` (Coop), `citadele`, `bigbank`, `revolut`, `paysera`, `wise`, `n26`.
+  Default `swedbank,seb,lhv`. All buttons pay the same booking, so use whichever bank you have.
+- `POLL_SECONDS` (default `20`).
 
 Secrets are encrypted and never appear in the code or the (public) run logs.
 

@@ -144,7 +144,32 @@ async function getExpiry(uid, email) {
   return new Date(Date.now() + res.json.expiresIn);
 }
 
-/** Bank-link payment URL for the booking (e.g. bank = "swedbank", "seb", "lhv"). */
+/** Banks praamid offers: [{ name: "luminor", display_name: "Luminor", url: "…?method=EE_LUMINOR_PIS&trx=" }]. */
+async function getBanks(country = 'ee') {
+  const res = await http('GET', `/online/payment-gateway/methods?country=${country}`);
+  if (res.status !== 200 || !res.json) throw fail('payment methods', res);
+  return res.json.banklinks || [];
+}
+
+/**
+ * Pay links for the booking, one per bank in `banks` (e.g. ["luminor", "swedbank"]).
+ * One payment transaction is created; each bank's link opens that same
+ * transaction in a different bank, so any of them settles the booking.
+ */
+async function createBankLinks({ uid, email, banks = ['swedbank'], country = 'ee', returnUrl }) {
+  const first = await createBankLink({ uid, email, bank: banks[0], country, returnUrl });
+  const all = await getBanks(country).catch(() => []);
+  const label = (name) => (all.find((b) => b.name === name) || {}).display_name || name;
+  const links = [{ bank: banks[0], label: label(banks[0]), url: first.url }];
+  const trx = new URL(first.url).searchParams.get('trx');
+  for (const name of trx ? banks.slice(1) : []) {
+    const m = all.find((b) => b.name === name);
+    if (m && m.url) links.push({ bank: name, label: m.display_name || name, url: m.url + encodeURIComponent(trx) });
+  }
+  return { amount: first.amount, links };
+}
+
+/** Bank-link payment URL for the booking (e.g. bank = "swedbank", "seb", "lhv", "luminor"). */
 async function createBankLink({ uid, email, bank = 'swedbank', country = 'ee', returnUrl }) {
   const hdr = { 'X-Customer-Contact': email };
   const p = await http('POST', `/online/bookings/${uid}/payments`, { body: { type: { code: 'IB' } }, headers: hdr });
@@ -164,4 +189,4 @@ async function createBankLink({ uid, email, bank = 'swedbank', country = 'ee', r
   return { url, amount: g.json.currencySum ?? g.json.sum ?? null, paymentNr: g.json.paymentNr };
 }
 
-module.exports = { BASE, DIRECTIONS, PAX, fetchEvents, hhmm, inWindow, book, getBooking, getExpiry, createBankLink };
+module.exports = { BASE, DIRECTIONS, PAX, fetchEvents, hhmm, inWindow, book, getBooking, getExpiry, getBanks, createBankLink, createBankLinks };
