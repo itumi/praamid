@@ -21,11 +21,11 @@ or logged.
    - `notify.js`: alerts to the person's channels: Web Push (`webpush.js`, RFC 8291/8292 on node:crypto)
      and/or ntfy (legacy owner fallback via `NTFY_TOPIC`). Pay links go as `#pay=<b64url JSON>` to the page.
    - `booking-template.json`: the POST /online/bookings body (car M1 + one passenger), filled per booking.
-2. **`.github/workflows/watch.yml`**: `workflow_dispatch` with inputs direction/date/from/to/passenger/mode/who/profile/round.
+2. **`.github/workflows/watch.yml`**: `workflow_dispatch` with inputs direction/date/from/to/times/passenger/mode/who/profile/round (`times` = exact departures `07:20,09:40`, used by the page instead of from/to).
    `profile` is read from `$GITHUB_EVENT_PATH` inside the script, never via `env:` (step env is printed in logs).
    Secrets: `PROFILE_PRIVATE_KEY`, `VAPID_PRIVATE_KEY` (+ optional owner fallback `PRAAMID_*`, `NTFY_TOPIC`).
    On `result=timeout` (time budget of ~340 min, under the 6 h job limit) it re-dispatches itself with `round+1`.
-   Concurrency group per mode+who+direction+date+window, no cancel-in-progress.
+   Concurrency group per mode+who+direction+date+window/times, no cancel-in-progress.
 3. **`docs/`**: the Pages app. `index.html` reads `/online/events` directly (praamid sends
    `Access-Control-Allow-Origin: *` on GET), keeps the person's details + push subscription in localStorage,
    encrypts them with `keys.json`'s `profilePublicKey` (WebCrypto) and dispatches/lists/cancels runs via the

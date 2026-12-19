@@ -14,6 +14,7 @@
  *   --date       DATE        YYYY-MM-DD
  *   --from       TIME_FROM   HH:MM (optional, inclusive)
  *   --to         TIME_TO     HH:MM (optional, inclusive)
+ *   --times      TIMES       exact departures, e.g. 07:20,09:40 (instead of --from/--to)
  *   --passenger  PASSENGER   taispilet | pusielanik | opilane | uliopilane | eakas | saatja | ettevotte_juht | sugav_puue
  *   --mode       MODE        watch (default) | dry-run (find, don't book) | test-notify
  *   --round      ROUND       0 for a fresh watch; >0 when Actions restarted it
@@ -49,6 +50,7 @@ const cfg = {
   date: pick('date', 'DATE'),
   from: pick('from', 'TIME_FROM'),
   to: pick('to', 'TIME_TO'),
+  times: pick('times', 'TIMES').split(',').map((x) => x.trim()).filter(Boolean),
   passenger: pick('passenger', 'PASSENGER', 'taispilet'),
   mode: flag('dry-run') ? 'dry-run' : pick('mode', 'MODE', 'watch'),
   round: Number(pick('round', 'ROUND', '0')) || 0,
@@ -93,6 +95,7 @@ function validate() {
   if (!praamid.DIRECTIONS[cfg.direction]) errs.push(`direction must be one of ${Object.keys(praamid.DIRECTIONS).join(', ')}`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(cfg.date)) errs.push('date must be YYYY-MM-DD');
   for (const k of ['from', 'to']) if (cfg[k] && !/^\d{2}:\d{2}$/.test(cfg[k])) errs.push(`${k} must be HH:MM`);
+  if (cfg.times.some((x) => !/^\d{2}:\d{2}$/.test(x))) errs.push('times must be HH:MM separated by commas');
   if (!praamid.PAX[cfg.passenger]) errs.push(`passenger must be one of ${Object.keys(praamid.PAX).join(', ')}`);
   if (cfg.mode === 'watch') {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cfg.email)) errs.push('email is missing or invalid');
@@ -108,7 +111,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const tallinnDate = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Tallinn' }).format(d);
 const tallinnTime = (d = new Date()) => new Intl.DateTimeFormat('et-EE', { timeZone: 'Europe/Tallinn', hour: '2-digit', minute: '2-digit' }).format(d);
 const niceDate = (iso) => { const [y, m, d] = iso.split('-'); return `${d}.${m}.${y}`; };
-const windowText = () => (cfg.from || cfg.to) ? `${cfg.from || 'first'}–${cfg.to || 'last'}` : 'any time';
+const windowText = () => cfg.times.length ? cfg.times.join(', ') : (cfg.from || cfg.to) ? `${cfg.from || 'first'}–${cfg.to || 'last'}` : 'any time';
+const wanted = (it) => cfg.times.length ? cfg.times.includes(praamid.hhmm(it)) : praamid.inWindow(it, cfg.from, cfg.to);
 const label = () => `${cfg.direction} ${niceDate(cfg.date)} ${windowText()}`;
 
 function output(result) {
@@ -196,7 +200,7 @@ async function main() {
     checks++;
 
     const now = Date.now();
-    const upcoming = items.filter((it) => praamid.inWindow(it, cfg.from, cfg.to) && new Date(it.dtstart).getTime() > now + 5 * 60 * 1000);
+    const upcoming = items.filter((it) => wanted(it) && new Date(it.dtstart).getTime() > now + 5 * 60 * 1000);
     if (items.length && !upcoming.length) return finish('expired', 'no more departures in the time window');
 
     const seats = upcoming.map((it) => `${praamid.hhmm(it)}:${it.capacities?.sv ?? '?'}`).join(' ');

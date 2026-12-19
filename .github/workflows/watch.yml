@@ -14,7 +14,7 @@ name: watch
 # Without a profile the repo secrets PRAAMID_* / NTFY_TOPIC are used, e.g.
 #   gh workflow run watch.yml -f date=2026-12-20 -f from=16:00 -f to=18:00
 
-run-name: "${{ inputs.mode == 'watch' && '👀' || '🧪' }} ${{ inputs.who && format('{0} · ', inputs.who) || '' }}${{ inputs.direction }} ${{ inputs.date }} ${{ inputs.from || 'first' }}–${{ inputs.to || 'last' }} (${{ inputs.passenger }})${{ inputs.round != '0' && format(' · round {0}', inputs.round) || '' }}"
+run-name: "${{ inputs.mode == 'watch' && '👀' || '🧪' }} ${{ inputs.who && format('{0} · ', inputs.who) || '' }}${{ inputs.direction }} ${{ inputs.date }} ${{ inputs.times || format('{0}–{1}', inputs.from || 'first', inputs.to || 'last') }} (${{ inputs.passenger }})${{ inputs.round != '0' && format(' · round {0}', inputs.round) || '' }}"
 
 on:
   workflow_dispatch:
@@ -34,6 +34,10 @@ on:
         default: ""
       to:
         description: "Latest departure HH:MM (empty = last of the day)"
+        type: string
+        default: ""
+      times:
+        description: "Exact departures HH:MM,HH:MM (instead of from/to)"
         type: string
         default: ""
       passenger:
@@ -65,7 +69,7 @@ permissions:
 
 # Starting the same watch twice queues the second instead of double-booking.
 concurrency:
-  group: ${{ inputs.mode }}-${{ inputs.who }}-${{ inputs.direction }}-${{ inputs.date }}-${{ inputs.from }}-${{ inputs.to }}
+  group: ${{ inputs.mode }}-${{ inputs.who }}-${{ inputs.direction }}-${{ inputs.date }}-${{ inputs.from }}-${{ inputs.to }}-${{ inputs.times }}
   cancel-in-progress: false
 
 jobs:
@@ -88,6 +92,7 @@ jobs:
           DATE: ${{ inputs.date }}
           TIME_FROM: ${{ inputs.from }}
           TIME_TO: ${{ inputs.to }}
+          TIMES: ${{ inputs.times }}
           PASSENGER: ${{ inputs.passenger }}
           MODE: ${{ inputs.mode }}
           ROUND: ${{ inputs.round }}
@@ -110,7 +115,7 @@ jobs:
         if: steps.run.outputs.result == 'timeout' && inputs.mode == 'watch'
         run: |
           gh workflow run watch.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
-            -f direction="$DIRECTION" -f date="$DATE" -f from="$TIME_FROM" -f to="$TIME_TO" \
+            -f direction="$DIRECTION" -f date="$DATE" -f from="$TIME_FROM" -f to="$TIME_TO" -f times="$TIMES" \
             -f passenger="$PASSENGER" -f mode="$MODE" -f who="$WHO" -f round="$(( ROUND + 1 ))" \
             -f profile="$(jq -r '.inputs.profile // ""' "$GITHUB_EVENT_PATH")"
         env:
@@ -119,6 +124,7 @@ jobs:
           DATE: ${{ inputs.date }}
           TIME_FROM: ${{ inputs.from }}
           TIME_TO: ${{ inputs.to }}
+          TIMES: ${{ inputs.times }}
           PASSENGER: ${{ inputs.passenger }}
           MODE: ${{ inputs.mode }}
           WHO: ${{ inputs.who }}
