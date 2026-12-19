@@ -69,14 +69,15 @@
   .rt.on > svg { color: var(--beam); }
 
   /* ── days ─────────────────────────────────────────────────────── */
-  .days { display: flex; gap: 8px; overflow-x: auto; padding: 18px 20px 4px; scroll-padding-inline: 20px; margin: 0 auto; max-width: 560px; scrollbar-width: none; scroll-snap-type: x proximity; }
-  .days::-webkit-scrollbar { display: none; }
-  .day { flex: 0 0 auto; min-width: 56px; border: 0; background: var(--card); border-radius: 14px; padding: 8px 8px 7px; text-align: center; scroll-snap-align: start; color: var(--ink); }
-  .day span { display: block; font-size: 12px; color: var(--fog); }
+  /* As many days as fit, calendar last: no sideways scrolling. */
+  .days { display: flex; gap: 6px; padding: 18px 20px 4px; margin: 0 auto; max-width: 560px; overflow: hidden; }
+  .day { flex: 1 1 0; min-width: 0; border: 0; background: var(--card); border-radius: 14px; padding: 8px 2px 7px; text-align: center; color: var(--ink); }
+  .day span { display: block; font-size: 12px; color: var(--fog); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .day b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1.2; }
   .day.on { background: var(--beam); color: var(--night); }
   .day.on span { color: #5A4515; }
   .day.cal { position: relative; display: grid; place-items: center; color: var(--fog); }
+  .day.cal.on { color: var(--night); }
   .day.cal svg { width: 22px; height: 22px; }
   .day.cal input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; border: 0; }
 
@@ -109,7 +110,9 @@
   .deck i { display: block; height: 100%; background: var(--free); border-radius: 4px; }
   .dep.full .deck { background: repeating-linear-gradient(-45deg, #6A3038 0 4px, #3A2530 4px 8px); }
   .dep.full .n { color: var(--full); }
-  .dep.past { opacity: .38; }
+  .dep .tm { position: relative; }
+  .dep.watched .tm::after { content: ""; position: absolute; right: -9px; top: 50%; width: 7px; height: 7px; margin-top: -4px; border-radius: 50%; background: var(--beam); }
+  .empty .btn { width: auto; padding: 0 18px; height: 44px; margin-top: 12px; }
   .dep.sel { border-left-color: var(--beam); background: rgba(242,179,61,.13); }
   .dep.sel + .dep.sel { border-top-color: rgba(242,179,61,.2); }
   .empty { padding: 22px 16px; color: var(--fog); }
@@ -132,7 +135,7 @@
   details.past-runs .run { background: transparent; border: 1px solid var(--rule); }
 
   /* ── action bar ───────────────────────────────────────────────── */
-  main { padding-bottom: calc(var(--bottom) + 150px); }
+  main.wrap { padding-bottom: calc(var(--action-h, 140px) + 24px); } /* the bar's real height, measured */
   .action { position: fixed; left: 0; right: 0; bottom: 0; background: var(--night);
             border-top: 1px solid var(--rule); padding: 10px 0 calc(var(--bottom) + 12px); z-index: 5; }
   .action .row { display: flex; gap: 10px; }
@@ -152,7 +155,12 @@
   dialog::backdrop { background: rgba(0,0,0,.6); }
   .sheet { padding: 10px 20px calc(var(--bottom) + 20px); }
   .sheet::before { content: ""; display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--rule); margin: 0 auto 14px; }
-  .sheet h3 { font-size: 22px; margin: 0 0 4px; }
+  .sheet h3 { font-size: 22px; margin: 0; flex: 1; }
+  .sheet-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+  .x { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--sea-2); color: var(--ink); display: grid; place-items: center; padding: 0; flex: 0 0 36px; }
+  .x svg { width: 18px; height: 18px; }
+  dialog.dragging { transition: none; }
+  dialog.settle { transition: transform .2s ease; }
   .sheet p { color: var(--fog); font-size: 14px; margin: 4px 0 0; }
   .sheet label { display: block; font-size: 14px; font-weight: 600; margin: 16px 0 6px; }
   .field { width: 100%; height: 50px; border: 1.5px solid var(--rule); border-radius: 12px; padding: 0 14px; background: var(--night); font-size: 16px; }
@@ -248,12 +256,12 @@
 </div>
 
 <dialog id="routes"><div class="sheet">
-  <h3 data-t="direction"></h3>
+  <div class="sheet-head"><h3 data-t="direction"></h3><button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div id="routeList"></div>
 </div></dialog>
 
 <dialog id="profile"><div class="sheet">
-  <h3 data-t="profileTitle"></h3>
+  <div class="sheet-head"><h3 data-t="profileTitle"></h3><button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <p data-t="profileHelp"></p>
   <label for="pName" data-t="pName"></label>
   <input class="field" id="pName" maxlength="20" autocomplete="nickname">
@@ -280,7 +288,7 @@
 </div></dialog>
 
 <dialog id="settings"><div class="sheet">
-  <h3 data-t="access"></h3>
+  <div class="sheet-head"><h3 data-t="access"></h3><button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <p id="accessState" class="note"></p>
   <form id="unlockForm" method="dialog" hidden>
     <label for="password" data-t="password"></label>
@@ -316,6 +324,7 @@ const PAY_HOSTS = ['payment.maksekeskus.ee'];
 const T = {
   et: {
     direction: 'Suund', rSaare: 'Muhu ja Saaremaa', rHiiu: 'Hiiumaa', rMandri: 'Mandri-Eesti', today: 'Täna', tomorrow: 'Homme',
+    watchedHint: 'Kollase täpiga väljumisi juba jälgitakse.', dayDone: 'Selle päeva väljumised on läbi.', seeNext: 'Vaata järgmist päeva',
     hintPick: 'Puuduta sobivaid väljumisi. Bot broneerib neist esimese, kus vabaneb autokoht.',
     hintSel: (n) => n === 1 ? 'Valitud 1 väljumine. Puuduta teist, et valida vahemik.' : `Valitud ${n} väljumist. Puuduta mõnda, et alustada uuesti.`,
     full: 'täis', none: 'Sel päeval väljumisi pole.', loadErr: 'praamid.ee ei vasta, proovin uuesti.', updated: 'uuendatud',
@@ -350,6 +359,7 @@ const T = {
   },
   en: {
     direction: 'Direction', rSaare: 'Muhu and Saaremaa', rHiiu: 'Hiiumaa', rMandri: 'Mainland Estonia', today: 'Today', tomorrow: 'Tomorrow',
+    watchedHint: 'Departures with a yellow dot are already being watched.', dayDone: 'All departures for this day have left.', seeNext: 'See the next day',
     hintPick: 'Tap the departures that suit you. The bot books the first one where a car spot opens.',
     hintSel: (n) => n === 1 ? '1 departure picked. Tap another to pick a range.' : `${n} departures picked. Tap any to start over.`,
     full: 'full', none: 'No departures on this day.', loadErr: 'praamid.ee is not answering, retrying.', updated: 'updated',
@@ -474,17 +484,23 @@ function renderCrossing() {
 
 function renderDays() {
   const start = today();
-  const list = Array.from({ length: 14 }, (_, i) => addDays(start, i));
-  if (!list.includes(S.date)) list.push(S.date);
+  const row = $('days');
+  const width = row.clientWidth - 40; // minus side padding
+  const slots = Math.floor((width + 6) / (50 + 6)); // chips of at least 50px with 6px gaps
+  const count = Math.max(3, Math.min(14, slots - 1)); // the last slot is the calendar
+  const list = Array.from({ length: count }, (_, i) => addDays(start, i));
+  const farAway = !list.includes(S.date); // picked from the calendar: show it in the calendar slot
   const wd = new Intl.DateTimeFormat(locale(), { weekday: 'short', timeZone: 'UTC' });
   $('days').innerHTML = list.map((d, i) => {
     const label = i === 0 ? t('today') : i === 1 ? t('tomorrow') : wd.format(asDate(d));
     return `<button class="day ${d === S.date ? 'on' : ''}" data-day="${d}"><span>${esc(label)}</span><b>${Number(d.slice(8))}</b></button>`;
-  }).join('') + `<label class="day cal" aria-label="Other date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><input type="date" id="date" min="${start}" value="${S.date}"></label>`;
+  }).join('') + (farAway
+    ? `<label class="day cal on" aria-label="Other date"><span>${esc(wd.format(asDate(S.date)))}</span><b>${Number(S.date.slice(8))}.${Number(S.date.slice(5, 7))}</b>`
+    : `<label class="day cal" aria-label="Other date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>`) + `<input type="date" id="date" min="${start}" value="${S.date}"></label>`;
   $('date').onchange = (e) => { if (e.target.value && e.target.value >= today()) pickDay(e.target.value); };
-  const on = $('days').querySelector('.day.on');
-  if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
+let resizeTimer;
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderDays, 150); });
 
 function renderSetup() {
   const steps = { stepToken: Boolean(S.token), stepProfile: profileReady(), stepAlerts: alertsReady() };
@@ -505,14 +521,20 @@ function renderEvents() {
   const now = Date.now();
   const title = new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(asDate(S.date));
   $('dayTitle').textContent = title.charAt(0).toUpperCase() + title.slice(1);
-  const selected = events.filter((e) => S.from && hhmm(e) >= S.from && hhmm(e) <= (S.to || S.from)).length;
-  $('hint').textContent = selected ? t('hintSel', selected) : t('hintPick');
-  const max = Math.max(1, ...events.map((e) => (e.capacities ? e.capacities.sv : 0)));
-  $('deps').innerHTML = !events.length ? `<div class="empty">${eventsFor === S.direction + S.date ? t('none') : '…'}</div>` : events.map((e) => {
+  const upcoming = events.filter((e) => new Date(e.dtstart).getTime() > now);
+  const selected = upcoming.filter((e) => S.from && hhmm(e) >= S.from && hhmm(e) <= (S.to || S.from)).length;
+  const watched = (time) => activeWatches.some((w) => w.dir === S.direction && w.date === S.date &&
+    (w.from === 'first' || time >= w.from) && (w.to === 'last' || time <= w.to));
+  const anyWatched = upcoming.some((e) => watched(hhmm(e)));
+  $('hint').textContent = (selected ? t('hintSel', selected) : t('hintPick')) + (anyWatched ? ' ' + t('watchedHint') : '');
+  const max = Math.max(1, ...upcoming.map((e) => (e.capacities ? e.capacities.sv : 0)));
+  const loaded = eventsFor === S.direction + S.date;
+  $('deps').innerHTML = !upcoming.length
+    ? `<div class="empty">${!loaded ? '…' : events.length ? `${t('dayDone')}<br><button class="btn light" data-day="${addDays(S.date, 1)}">${t('seeNext')}</button>` : t('none')}</div>`
+    : upcoming.map((e) => {
     const time = hhmm(e), sv = e.capacities ? e.capacities.sv : 0;
-    const past = new Date(e.dtstart).getTime() < now;
     const sel = S.from && time >= S.from && time <= (S.to || S.from);
-    return `<button class="dep ${sv > 0 ? '' : 'full'} ${past ? 'past' : ''} ${sel ? 'sel' : ''}" data-time="${time}" ${past ? 'disabled' : ''} aria-pressed="${sel ? 'true' : 'false'}">
+    return `<button class="dep ${sv > 0 ? '' : 'full'} ${sel ? 'sel' : ''} ${watched(time) ? 'watched' : ''}" data-time="${time}" aria-pressed="${sel ? 'true' : 'false'}">
       <span class="tm">${time}</span><span class="deck"><i style="width:${sv > 0 ? Math.max(4, Math.round((sv / max) * 100)) : 0}%"></i></span>
       <span class="n">${sv > 0 ? sv : t('full')}</span></button>`;
   }).join('');
@@ -705,12 +727,14 @@ async function dispatch(inputs) {
 function describeRun(r) {
   const m = String(r.display_title).match(/^\S+\s+(?:(.+?) · )?([A-Z]{2}) (\d{4}-\d{2}-\d{2}) (\S+)–(\S+) \((\w+)\)/);
   if (!m || !DIRS[m[2]]) return { title: r.display_title, sub: '' };
+  const raw = { dir: m[2], date: m[3], from: m[4], to: m[5] };
   const [, who, dir, date, from, to, pax] = m;
   const day = new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' }).format(asDate(date));
   const times = from === 'first' && to === 'last' ? t('anyTime') : from === to ? from : `${from === 'first' ? '' : from}–${to === 'last' ? '' : to}`;
-  return { title: `${DIRS[dir][0]} → ${DIRS[dir][1]}`, sub: [day, times, who, T[S.lang][pax] ? t(pax) : ''].filter(Boolean).join(', ') };
+  return { ...raw, title: `${DIRS[dir][0]} → ${DIRS[dir][1]}`, sub: [day, times, who, T[S.lang][pax] ? t(pax) : ''].filter(Boolean).join(', ') };
 }
 
+let activeWatches = [];
 async function loadRuns() {
   if (!S.token) { $('activeBox').hidden = true; $('pastBox').hidden = true; return; }
   let runs;
@@ -733,6 +757,8 @@ async function loadRuns() {
       <small>${esc(d.sub)}${d.sub ? ', ' : ''}<a href="${esc(r.html_url)}" target="_blank" rel="noopener">${t(state)}</a></small></div>
       ${live ? `<button data-cancel="${r.id}">${t('cancel')}</button>` : ''}</div>`;
   };
+  activeWatches = active.map(describeRun).filter((d) => d.dir);
+  renderEvents();
   $('activeBox').hidden = !active.length;
   $('activeRuns').innerHTML = active.map(row).join('');
   $('pastBox').hidden = !past.length;
@@ -743,7 +769,8 @@ async function loadRuns() {
 document.addEventListener('click', async (ev) => {
   const el = ev.target.closest('button');
   if (!el) return;
-  if (el.dataset.open === 'profile') openProfile();
+  if ('close' in el.dataset) el.closest('dialog').close();
+  else if (el.dataset.open === 'profile') openProfile();
   else if (el.dataset.open === 'settings') openSettings();
   else if (el.dataset.dir) { $('routes').close(); setDirection(el.dataset.dir); }
   else if (el.dataset.day) pickDay(el.dataset.day);
@@ -779,6 +806,9 @@ $('start').onclick = async () => {
   try {
     await dispatch({ direction: S.direction, date: S.date, from: S.from, to: S.to || S.from, passenger: S.passenger, mode: 'watch', round: '0' });
     msg($('msg'), t('started'), 'ok');
+    setTimeout(() => { if ($('msg').textContent === t('started')) msg($('msg'), ''); }, 7000);
+    S.from = S.to = ''; save(); renderEvents();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     setTimeout(loadRuns, 3000); setTimeout(loadRuns, 9000);
   } catch (e) {
     msg($('msg'), e.message, 'err');
@@ -789,11 +819,8 @@ $('start').onclick = async () => {
 
 function openProfile() { fillProfileForm(); msg($('profileMsg'), ''); $('profile').showModal(); }
 $('openProfile').onclick = openProfile;
-$('saveProfile').onclick = () => {
-  readProfileForm();
-  if (!profileReady()) { msg($('profileMsg'), t('needProfile'), 'err'); return; }
-  $('profile').close();
-};
+$('saveProfile').onclick = () => $('profile').close();
+$('profile').addEventListener('close', readProfileForm);
 $('testAlert').onclick = async () => {
   readProfileForm();
   if (!alertsReady()) { msg($('profileMsg'), t('needAlerts'), 'err'); return; }
@@ -849,6 +876,24 @@ $('setToken').onclick = async () => {
   catch (e) { msg($('tokenMsg'), e.message, 'err'); }
   finally { $('setToken').disabled = false; }
 };
+// Swipe a sheet down (from its top) to close it.
+document.querySelectorAll('dialog').forEach((d) => {
+  let y0 = null, dy = 0;
+  d.addEventListener('touchstart', (e) => { y0 = d.scrollTop <= 0 ? e.touches[0].clientY : null; dy = 0; d.classList.remove('settle'); }, { passive: true });
+  d.addEventListener('touchmove', (e) => {
+    if (y0 === null) return;
+    dy = Math.max(0, e.touches[0].clientY - y0);
+    d.style.transform = dy ? `translateY(${dy}px)` : '';
+  }, { passive: true });
+  d.addEventListener('touchend', () => {
+    if (y0 === null) return;
+    d.classList.add('settle');
+    if (dy > 90) { d.close(); }
+    d.style.transform = ''; y0 = null;
+  });
+});
+// Keep the departures clear of the bottom bar, whatever its height.
+new ResizeObserver(([e]) => document.documentElement.style.setProperty('--action-h', Math.ceil(e.target.getBoundingClientRect().height) + 'px')).observe(document.querySelector('.action'));
 // Tapping the dimmed area closes a sheet.
 document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
 
