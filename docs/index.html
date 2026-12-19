@@ -34,7 +34,12 @@
   html { background: var(--night); }
   body { margin: 0; background: var(--night); color: var(--ink); }
   .statusbar { position: fixed; top: 0; left: 0; right: 0; height: var(--top); background: var(--night); z-index: 8; pointer-events: none; }
-  body { font: 16px/1.45 var(--text); -webkit-font-smoothing: antialiased; min-height: 100vh; }
+  body { font: 16px/1.45 var(--text); -webkit-font-smoothing: antialiased; }
+  /* App layout: the page is exactly one screen tall and never scrolls itself; only the
+     departures list scrolls, and only when it is longer than the room it has. */
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+  body > header, body > nav, body > .action { flex: none; }
   button, select, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
   :focus-visible { outline: 3px solid var(--beam); outline-offset: 2px; }
@@ -78,7 +83,7 @@
 
   /* ── days ─────────────────────────────────────────────────────── */
   /* As many days as fit, calendar last: no sideways scrolling. */
-  .days { display: flex; gap: 6px; padding: 10px 16px 2px; margin: 0 auto; max-width: 560px; overflow: hidden; }
+  .days { display: flex; gap: 6px; padding: 10px 16px 2px; margin: 0 auto; width: 100%; max-width: 560px; overflow: hidden; }
   .day { flex: 1 1 0; min-width: 0; border: 0; background: var(--card); border-radius: 14px; padding: 8px 2px 7px; text-align: center; color: var(--ink); }
   .day span { display: block; font-size: 12px; color: var(--fog); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .day b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1.2; }
@@ -105,8 +110,8 @@
 
   /* ── timetable ────────────────────────────────────────────────── */
   .tt-head { display: flex; align-items: baseline; gap: 12px; margin: 16px 0 8px; }
-  .tt-head h2 { font-size: 20px; margin: 0; flex: 1; }
-  .tt-head small { color: var(--fog); font-size: 13px; }
+  .tt-head h2 { font-size: 19px; margin: 0; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tt-head small { color: var(--fog); font-size: 13px; white-space: nowrap; }
   .hint { color: var(--fog); font-size: 14px; margin: 0 0 10px; max-width: 46ch; }
   .tt { background: var(--card); border-radius: 16px; overflow: hidden; }
   .dep { display: grid; grid-template-columns: 62px 1fr 52px; align-items: center; gap: 14px; width: 100%; border: 0; background: none;
@@ -143,8 +148,13 @@
   details.past-runs .run { background: transparent; border: 1px solid var(--rule); }
 
   /* ── action bar ───────────────────────────────────────────────── */
-  main.wrap { padding-bottom: calc(var(--action-h, 140px) + 24px); } /* the bar's real height, measured */
-  .action { position: fixed; left: 0; right: 0; bottom: 0; background: var(--night);
+  main.wrap { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; padding-bottom: 0; }
+  main.wrap > * { flex: none; }
+  main.wrap > .scroller { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+                          margin: 0 -16px; padding: 0 16px 14px; scrollbar-width: none; }
+  .scroller::-webkit-scrollbar { display: none; }
+  #activeRuns { max-height: 30vh; overflow-y: auto; }
+  .action { position: relative; background: var(--night);
             border-top: 1px solid var(--rule); padding: 10px 0 calc(var(--bottom) + 12px); z-index: 5; }
   .action .row { display: flex; gap: 10px; }
   .ticket { flex: 0 1 44%; min-width: 0; appearance: none; border: 1.5px solid var(--rule); background-color: var(--card); border-radius: 14px; padding: 0 30px 0 14px; height: 54px; font-size: 15px; font-weight: 600;
@@ -239,12 +249,14 @@
   </section>
 
   <div class="tt-head"><h2 id="dayTitle"></h2><small id="updated"></small></div>
-  <div class="tt" id="deps"></div>
+  <div class="scroller" id="scroller">
+    <div class="tt" id="deps"></div>
 
-  <details class="past-runs watches" id="pastBox" hidden>
-    <summary data-t="pastRuns"></summary>
-    <div id="pastRuns"></div>
-  </details>
+    <details class="past-runs watches" id="pastBox" hidden>
+      <summary data-t="pastRuns"></summary>
+      <div id="pastRuns"></div>
+    </details>
+  </div>
 </main>
 
 <div class="action">
@@ -823,7 +835,7 @@ $('start').onclick = async () => {
     msg($('msg'), t('started'), 'ok');
     setTimeout(() => { if ($('msg').textContent === t('started')) msg($('msg'), ''); }, 7000);
     S.from = S.to = ''; save(); renderEvents();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    $('scroller').scrollTo({ top: 0, behavior: 'smooth' });
     setTimeout(loadRuns, 3000); setTimeout(loadRuns, 9000);
   } catch (e) {
     msg($('msg'), e.message, 'err');
@@ -907,8 +919,6 @@ document.querySelectorAll('dialog').forEach((d) => {
     d.style.transform = ''; y0 = null;
   });
 });
-// Keep the departures clear of the bottom bar, whatever its height.
-new ResizeObserver(([e]) => document.documentElement.style.setProperty('--action-h', Math.ceil(e.target.getBoundingClientRect().height) + 'px')).observe(document.querySelector('.action'));
 // Tapping the dimmed area closes a sheet.
 document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
 
