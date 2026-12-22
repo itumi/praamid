@@ -15,23 +15,26 @@ or logged.
 
 1. **`watcher/`**: Node 20+, zero dependencies.
    - `praamid.js`: HTTP client for praamid's JSON API (events, booking, bank-link payment).
-   - `watch.js`: the poll → book → notify loop; config from CLI flags or env vars; writes
-     `result=booked|timeout|expired|found|notified` to `$GITHUB_OUTPUT`.
+   - `watch.js`: the poll → book → notify → wait-for-payment loop; config from CLI flags or env vars; writes
+     `result=paid|missed|unknown|timeout|expired|found|notified` and `holds=<n>` to `$GITHUB_OUTPUT`. After booking it
+     reminds 5 min before the hold ends; unpaid → watches on, at most 3 bookings per watch (`holds`). A departure whose
+     booking fails 3 times is retried after 5, 10, 20, then every 30 min.
    - `profile.js`: decrypts the per-person profile the page sends (`v1.<RSA-OAEP key>.<iv>.<AES-GCM>`).
    - `notify.js`: alerts to the person's channels: Web Push (`webpush.js`, RFC 8291/8292 on node:crypto)
      and/or ntfy (legacy owner fallback via `NTFY_TOPIC`). Pay links go as `#pay=<b64url JSON>` to the page.
    - `booking-template.json`: the POST /online/bookings body (car M1 + one passenger), filled per booking.
-2. **`.github/workflows/watch.yml`**: `workflow_dispatch` with inputs direction/date/from/to/times/passenger/mode/who/profile/round (`times` = exact departures `07:20,09:40`, used by the page instead of from/to).
+2. **`.github/workflows/watch.yml`**: `workflow_dispatch` with inputs direction/date/from/to/times/passenger/mode/who/profile/round/holds (`times` = exact departures `07:20,09:40`, used by the page instead of from/to).
    `profile` is read from `$GITHUB_EVENT_PATH` inside the script, never via `env:` (step env is printed in logs).
    Secrets: `PROFILE_PRIVATE_KEY`, `VAPID_PRIVATE_KEY` (+ optional owner fallback `PRAAMID_*`, `NTFY_TOPIC`).
-   On `result=timeout` (time budget of ~340 min, under the 6 h job limit) it re-dispatches itself with `round+1`.
+   On `result=timeout` (time budget of 325 min; leaves room for a last hold under the 6 h job limit) it re-dispatches itself with `round+1` and `holds`.
    Concurrency group per mode+who+direction+date+window/times, no cancel-in-progress.
 3. **`docs/`**: the Pages app. `index.html` reads `/online/events` directly (praamid sends
    `Access-Control-Allow-Origin: *` on GET), keeps the person's details + push subscription in localStorage,
    encrypts them with `keys.json`'s `profilePublicKey` (WebCrypto) and dispatches/lists/cancels runs via the
    GitHub REST API with a fine-grained PAT. The PAT is in `docs/vault.json`, AES-GCM-locked with the key
    `FAMILY` built into the page (the owner chose zero setup for family over secrecy; the lock only stops
-   GitHub's leak scanner). `set-password.yml` commits a new vault the page sends. Older vaults locked with
+   GitHub's leak scanner). `set-password.yml` commits a new vault the page sends and adds `exp`, the token's expiry
+   (browsers can't read that header); the page warns 14 days ahead. Run it with an empty vault to re-check `exp`. Older vaults locked with
    a real password still unlock via the password field.
    `sw.js` shows pushes; `manifest.webmanifest` makes it installable. iOS push only works from the
    Home Screen app, whose storage is separate from Safari's (which is why access must need no typing).
@@ -53,7 +56,8 @@ There are no tests, linters, or build step.
 - `GET /online/events?direction=KV&departure-date=YYYY-MM-DD&time-shift=0` → `items[]` with `uid`, `dtstart`
   (local time with offset, e.g. `…T07:20:00.000+0200`) and `capacities.sv` (free car spots). Public.
 - `POST /online/bookings` (body from the template) → 201, `{response: bookingUid}`. Unpaid hold ≈14 min.
-- `GET /online/bookings/<uid>` and `/expiration` need header `X-Customer-Contact: <email>`.
+- `GET /online/bookings/<uid>` and `/expiration` need header `X-Customer-Contact: <email>`. Paid = a ticket's
+  `status.code` is `ACTIVE` (unpaid: `DRAFT`); that is how praamid's own success page decides.
 - Bank link: `POST /online/bookings/<uid>/payments {type:{code:"IB"}}` → `Location` = paymentId;
   `GET /online/bookings/<uid>/payments/<id>` → `paymentNr`;
   `POST /online/payment-gateway/transactions {paymentNr, bankName, countryCode:"ee", appLink:false, returnUrl}`

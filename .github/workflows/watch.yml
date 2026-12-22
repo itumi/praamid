@@ -2,8 +2,10 @@ name: watch
 
 # One run = one watch: polls praamid.ee every ~20 s and books the first car spot
 # in the time window, then alerts the person (Safari/Android push, or ntfy) with
-# bank-payment links. A job may run at most 6 h, so after ~5h40m the run starts a
-# fresh copy of itself (round + 1) until a spot is booked or the window has passed.
+# bank-payment links. It then waits for the payment: a reminder 5 min before the
+# deadline, and if nobody pays it goes back to watching (3 bookings at most).
+# A job may run at most 6 h, so after ~5h25m the run starts a fresh copy of itself
+# (round + 1) until a spot is paid for or the window has passed.
 #
 # Started from the web page (docs/index.html on GitHub Pages). Each person's
 # details travel in `profile`, encrypted on their phone with docs/keys.json's
@@ -62,6 +64,10 @@ on:
         description: "Leave at 0 (used when a long watch restarts itself)"
         type: string
         default: "0"
+      holds:
+        description: "Leave at 0 (unpaid bookings so far, kept when a watch restarts itself)"
+        type: string
+        default: "0"
 
 permissions:
   actions: write   # to restart itself after the 6 h job limit
@@ -96,7 +102,8 @@ jobs:
           PASSENGER: ${{ inputs.passenger }}
           MODE: ${{ inputs.mode }}
           ROUND: ${{ inputs.round }}
-          MAX_MINUTES: "340"
+          HOLDS: ${{ inputs.holds }}
+          MAX_MINUTES: "325"
           POLL_SECONDS: ${{ vars.POLL_SECONDS || '20' }}
           PAY_BANKS: ${{ vars.PAY_BANKS || vars.PAY_BANK || 'swedbank,seb,lhv' }}
           PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
@@ -116,7 +123,7 @@ jobs:
         run: |
           gh workflow run watch.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
             -f direction="$DIRECTION" -f date="$DATE" -f from="$TIME_FROM" -f to="$TIME_TO" -f times="$TIMES" \
-            -f passenger="$PASSENGER" -f mode="$MODE" -f who="$WHO" -f round="$(( ROUND + 1 ))" \
+            -f passenger="$PASSENGER" -f mode="$MODE" -f who="$WHO" -f round="$(( ROUND + 1 ))" -f holds="$HOLDS" \
             -f profile="$(jq -r '.inputs.profile // ""' "$GITHUB_EVENT_PATH")"
         env:
           GH_TOKEN: ${{ github.token }}
@@ -129,3 +136,4 @@ jobs:
           MODE: ${{ inputs.mode }}
           WHO: ${{ inputs.who }}
           ROUND: ${{ inputs.round }}
+          HOLDS: ${{ steps.run.outputs.holds }}

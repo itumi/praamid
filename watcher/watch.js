@@ -18,6 +18,7 @@
  *   --passenger  PASSENGER   taispilet | pusielanik | opilane | uliopilane | eakas | saatja | ettevotte_juht | sugav_puue
  *   --mode       MODE        watch (default) | dry-run (find, don't book) | test-notify
  *   --round      ROUND       0 for a fresh watch; >0 when Actions restarted it
+ *   --holds      HOLDS       bookings already made and not paid by this watch (kept across restarts)
  *   --profile    PROFILE     encrypted per-person details from the page (needs PROFILE_PRIVATE_KEY)
  *   PRAAMID_EMAIL, PRAAMID_PHONE, PRAAMID_REG, PRAAMID_ISIKUKOOD   (owner details when no profile)
  *   VAPID_PRIVATE_KEY                                              (to send Safari/Android push)
@@ -25,9 +26,10 @@
  *   PAY_BANKS  up to 3 of swedbank, seb, lhv, luminor, krediidipank (Coop), citadele, comma-separated;
  *              the first opens when you tap the alert, each gets a button (old PAY_BANK still works)
  *   RETURN_URL
- *   POLL_SECONDS (default 20), MAX_MINUTES (default 340: just under the 6 h Actions limit)
+ *   POLL_SECONDS (default 20), MAX_MINUTES (default 325: a booking in the last minute still has
+ *              ~20 min to be paid before the 6 h Actions limit)
  *
- * Outcome is written to $GITHUB_OUTPUT as result=booked|timeout|expired|found|notified.
+ * Outcome is written to $GITHUB_OUTPUT as result=paid|missed|unknown|timeout|expired|found|notified.
  * "timeout" means the time budget ran out and the workflow should restart the watch.
  */
 
@@ -54,6 +56,7 @@ const cfg = {
   passenger: pick('passenger', 'PASSENGER', 'taispilet'),
   mode: flag('dry-run') ? 'dry-run' : pick('mode', 'MODE', 'watch'),
   round: Number(pick('round', 'ROUND', '0')) || 0,
+  holds: Number(pick('holds', 'HOLDS', '0')) || 0,
   email: pick('email', 'PRAAMID_EMAIL'),
   phone: pick('phone', 'PRAAMID_PHONE'),
   reg: pick('reg', 'PRAAMID_REG'),
@@ -62,7 +65,7 @@ const cfg = {
     .split(',').map((b) => b.trim().toLowerCase()).filter(Boolean).slice(0, 3),
   returnUrl: pick('return-url', 'RETURN_URL', praamid.BASE),
   pollMs: Math.max(10, Number(pick('poll', 'POLL_SECONDS', '20')) || 20) * 1000,
-  budgetMs: (Number(pick('max-minutes', 'MAX_MINUTES', '340')) || 340) * 60 * 1000,
+  budgetMs: (Number(pick('max-minutes', 'MAX_MINUTES', '325')) || 325) * 60 * 1000,
   who: '',
 };
 
@@ -117,41 +120,79 @@ const label = () => `${cfg.direction} ${niceDate(cfg.date)} ${windowText()}`;
 
 function output(result) {
   console.log(`result=${result}`);
-  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `result=${result}\n`);
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `result=${result}\nholds=${cfg.holds}\n`);
 }
 function summary(md) {
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
 }
 
 // ── booking ──────────────────────────────────────────────────────────────────
-async function bookAndNotify(item) {
+const MIN = 60 * 1000;
+const MAX_HOLDS = 3; // unpaid bookings per watch, so nobody's spot is blocked over and over
+
+/** Books the departure, alerts the person and waits for the payment: 'paid' | 'missed' | 'unknown'. */
+async function bookAndWait(item) {
   const time = praamid.hhmm(item);
   const uid = await praamid.book({
     item, direction: cfg.direction, email: cfg.email, phone: cfg.phone,
     reg: cfg.reg, passenger: cfg.passenger, personCode: cfg.personCode,
   });
+  cfg.holds++;
   // Never print the uid or pay link: run logs of a public repo are public.
-  console.log(`✓ booked ${cfg.direction} ${cfg.date} ${time}`);
+  console.log(`✓ booked ${cfg.direction} ${cfg.date} ${time} (${cfg.holds}/${MAX_HOLDS})`);
 
+  const bookedAt = Date.now();
   const expiry = await praamid.getExpiry(uid, cfg.email).catch(() => null);
-  const payBy = expiry ? ` Pay by ${tallinnTime(expiry)}` : ' Pay within ~14 min';
-  const title = `🎫 Booked ${praamid.DIRECTIONS[cfg.direction]} ${time}`;
+  const deadline = expiry ? expiry.getTime() : bookedAt + 14 * MIN;
+  const route = praamid.DIRECTIONS[cfg.direction];
+  const by = tallinnTime(new Date(deadline));
 
-  try {
-    const { links, amount: sum } = await praamid.createBankLinks({ uid, email: cfg.email, banks: cfg.banks, returnUrl: cfg.returnUrl });
-    const amount = sum != null ? ` (${Number(sum).toFixed(2)} €)` : '';
-    await notify({
-      title, priority: 5, tag: 'booked', links: links.map((l) => ({ label: `Pay in ${l.label}`, url: l.url })),
-      message: `${niceDate(cfg.date)} at ${time}: car spot reserved${amount}.${payBy} or it is released. Tap to pay in ${links.map((l) => l.label).join(' / ')}.`,
-    });
-  } catch (e) {
-    console.log(`! could not create the bank link: ${e.message}`);
+  let pay = null;
+  const alertPay = async (title, lead) => {
+    let problem = '';
+    if (!pay) {
+      try { pay = await praamid.createBankLinks({ uid, email: cfg.email, banks: cfg.banks, returnUrl: cfg.returnUrl }); }
+      catch (e) { problem = e.message.replaceAll(uid, '…').slice(0, 120); console.log(`! could not create the bank link: ${problem}`); }
+    }
+    const amount = pay && pay.amount != null ? ` (${Number(pay.amount).toFixed(2)} €)` : '';
     await notify({
       title, priority: 5, tag: 'booked',
-      message: `${niceDate(cfg.date)} at ${time}: car spot reserved, but the payment link failed (${e.message.slice(0, 120)}).${payBy}. Booking id: ${uid}`,
+      links: pay ? pay.links.map((l) => ({ label: `Pay in ${l.label}`, url: l.url })) : undefined,
+      message: `${niceDate(cfg.date)} at ${time}: ${lead}${amount}. Pay by ${by} or it is released. ` +
+        (pay ? `Tap to pay in ${pay.links.map((l) => l.label).join(' / ')}.` : `The payment link failed (${problem}). Booking id: ${uid}`),
     });
+  };
+  await alertPay(`🎫 Booked ${route} ${time}`, 'car spot reserved');
+  summary(`### 🎫 Booked ${cfg.direction} ${cfg.date} ${time}\nPayment link sent by notification.`);
+
+  const outcome = await waitForPayment(uid, deadline, () => alertPay(`⏰ Not paid yet: ${route} ${time}`, 'your car spot is still waiting'));
+  console.log(`payment: ${outcome}`);
+  if (outcome === 'paid') {
+    await notify({ title: `✅ Paid: ${route} ${time}`, message: `${niceDate(cfg.date)} at ${time}. praamid sends the ticket to your email.`, priority: 3, tag: 'booked' });
+  } else if (outcome === 'unknown') {
+    await notify({ title: `❓ Check your booking: ${route} ${time}`, message: `${niceDate(cfg.date)} at ${time}: praamid.ee did not say whether the payment went through. If no ticket came by email, start a new watch.`, priority: 5, tag: 'booked' });
   }
-  summary(`### ✅ Booked ${cfg.direction} ${cfg.date} ${time}\nPayment link sent by notification.`);
+  return outcome;
+}
+
+async function waitForPayment(uid, deadline, remind) {
+  const remindAt = deadline - 5 * MIN;
+  let reminded = Date.now() > remindAt - MIN; // a hold this short needs no second alert
+  let gone = 0;
+  while (true) {
+    await sleep(Math.min(cfg.pollMs, 20000));
+    let state = null;
+    try { state = await praamid.getBookingState(uid, cfg.email); }
+    catch (e) { console.log(`! ${e.message.slice(0, 80)}`); }
+    const now = Date.now();
+    if (state === 'paid') return 'paid';
+    gone = state === 'gone' ? gone + 1 : 0;
+    if (gone >= 2) return 'missed';
+    // A bank payment finished at the last second takes a moment to show up.
+    if (state && now > deadline + 1.5 * MIN) return 'missed';
+    if (now > deadline + 5 * MIN) return 'unknown';
+    if (!reminded && state !== 'gone' && now >= remindAt) { reminded = true; await remind(); }
+  }
 }
 
 // ── main loop ────────────────────────────────────────────────────────────────
@@ -179,7 +220,7 @@ async function main() {
   }
 
   const started = Date.now();
-  const failures = new Map(); // event uid → failed booking attempts
+  const failures = new Map(); // event uid → { n: failed attempts, until: skip it before this time }
   let checks = 0;
   let errorStreak = 0;
 
@@ -206,26 +247,39 @@ async function main() {
     const seats = upcoming.map((it) => `${praamid.hhmm(it)}:${it.capacities?.sv ?? '?'}`).join(' ');
     console.log(`${tallinnTime()} #${checks} car spots ${seats || '(no departures listed yet)'}`);
 
-    const candidate = upcoming.find((it) => it.capacities && it.capacities.sv > 0 && (failures.get(it.uid) || 0) < 3);
+    // Before booking: a hold started now must still fit in the job's time.
+    if (Date.now() - started > cfg.budgetMs) return output('timeout');
+
+    const candidate = upcoming.find((it) => it.capacities && it.capacities.sv > 0 && now >= (failures.get(it.uid)?.until || 0));
     if (candidate) {
       if (cfg.mode === 'dry-run') {
         console.log(`dry-run: would book ${praamid.hhmm(candidate)} (${candidate.capacities.sv} car spots)`);
         return output('found');
       }
       try {
-        await bookAndNotify(candidate);
-        return output('booked');
+        const outcome = await bookAndWait(candidate);
+        if (outcome !== 'missed') return output(outcome);
+        const last = cfg.holds >= MAX_HOLDS;
+        await notify({
+          title: `⌛ Not paid in time: ${praamid.DIRECTIONS[cfg.direction]} ${praamid.hhmm(candidate)}`, priority: 4, tag: 'booked',
+          message: `${niceDate(cfg.date)}: the spot was released. ` + (last
+            ? `That was ${MAX_HOLDS} unpaid bookings, so this watch has stopped. Start a new one if you still need the spot.`
+            : 'Still watching: you get a new alert when a spot is booked again. Cancel the watch if you no longer need it.'),
+        });
+        if (last) return output('missed');
+        continue;
       } catch (e) {
-        const n = (failures.get(candidate.uid) || 0) + 1;
-        failures.set(candidate.uid, n);
-        console.log(`! booking ${praamid.hhmm(candidate)} failed (${n}/3): ${e.message}`);
-        if (n === 3) await notify({ title: '⚠️ Booking keeps failing', message: `${label()} ${praamid.hhmm(candidate)}: ${e.message.slice(0, 200)}`, priority: 4 });
+        // Three quick tries, then pauses of 5, 10, 20 and at most 30 minutes; other departures go on meanwhile.
+        const n = (failures.get(candidate.uid)?.n || 0) + 1;
+        const pause = n < 3 ? 0 : Math.min(30, 5 * 2 ** (n - 3));
+        failures.set(candidate.uid, { n, until: Date.now() + pause * MIN });
+        console.log(`! booking ${praamid.hhmm(candidate)} failed (try ${n}${pause ? `, next in ${pause} min` : ''}): ${e.message}`);
+        if (n === 3) await notify({ title: '⚠️ Booking keeps failing', message: `${cfg.direction} ${niceDate(cfg.date)} ${praamid.hhmm(candidate)}: ${e.message.slice(0, 200)}. Trying again every 5–30 minutes.`, priority: 4 });
         await sleep(3000);
         continue;
       }
     }
 
-    if (Date.now() - started > cfg.budgetMs) return output('timeout');
     await sleep(cfg.pollMs + Math.floor(Math.random() * 4000));
   }
 }

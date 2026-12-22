@@ -61,6 +61,9 @@
   .swap svg { width: 22px; height: 22px; transition: transform .35s ease; }
   .swap.turn svg { transform: rotate(180deg); }
   .gear svg { width: 20px; height: 20px; color: #9FBACA; }
+  .gear { position: relative; }
+  .gear.warn::after { content: ""; position: absolute; top: 7px; right: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--beam); }
+  .mrow small.warn, .note.warn { color: var(--beam); }
   .menu { margin-top: 10px; }
   .mrow { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; border-top: 1px solid var(--rule); background: none; padding: 14px 2px; text-align: left; color: var(--ink); }
   .mrow:first-child { border-top: 0; }
@@ -274,6 +277,14 @@
   <div id="routeList"></div>
 </div></dialog>
 
+<dialog id="freeNow"><div class="sheet">
+  <div class="sheet-head"><h3 data-t="freeTitle"></h3><button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p id="freeText"></p>
+  <button class="btn beam" id="freeBook"></button>
+  <button class="btn light" id="freeFull"></button>
+  <button class="btn light" data-close data-t="pickOther"></button>
+</div></dialog>
+
 <dialog id="profile"><div class="sheet">
   <div class="sheet-head"><h3 data-t="profileTitle"></h3><button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <p data-t="profileHelp"></p>
@@ -313,6 +324,7 @@
 <dialog id="settings"><div class="sheet">
   <div class="sheet-head"><h3 data-t="access"></h3><button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <p id="accessState" class="note"></p>
+  <p id="tokenState" class="note" hidden></p>
   <form id="unlockForm" method="dialog" hidden>
     <label for="password" data-t="password"></label>
     <input name="username" value="Praamid" autocomplete="username" tabindex="-1" aria-hidden="true" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none">
@@ -321,7 +333,7 @@
   </form>
   <button class="btn beam" id="shareAccess" hidden data-t="shareAccess"></button>
   <p class="msg" id="settingsMsg"></p>
-  <details>
+  <details id="tokenBox">
     <summary data-t="tokenTitle"></summary>
     <p data-t="tokenHelp"></p>
     <label for="token" data-t="token"></label>
@@ -350,7 +362,9 @@ const T = {
     watchedHint: 'Kollase täpiga väljumisi juba jälgitakse.', dayDone: 'Selle päeva väljumised on läbi.', seeNext: 'Vaata järgmist päeva',
     full: 'täis', none: 'Sel päeval väljumisi pole.', loadErr: 'praamid.ee ei vasta, proovin uuesti.', updated: 'uuendatud',
     watchAll: 'Jälgi kõiki', watchOne: (a) => `Jälgi ${a}`, watchSome: (l) => l.length <= 2 ? `Jälgi ${l.join(', ')}` : `Jälgi ${l.length} väljumist`, starting: 'Käivitan…',
-    started: 'Jälgimine käib. Saad teate, kui koht on broneeritud.',
+    started: 'Jälgimine käib. Saad teate, kui koht on broneeritud.', booking: (a) => `Broneerin ${a}. Makselink tuleb teatega umbes minuti pärast.`,
+    bookOne: (a) => `Broneeri ${a}`, freeTitle: 'Vabu kohti juba on', freeText: (a, n) => `Kell ${a} väljuval praamil on praegu ${n} vaba autokohta, nii et bot broneerib selle kohe.`,
+    onlyFull: (n) => n === 1 ? 'Jälgi ainult täis väljumist' : 'Jälgi ainult täis väljumisi', pickOther: 'Valin ise kellaaja',
     watching: 'Jälgin', refresh: 'Värskenda', pastRuns: 'Varasemad jälgimised', cancel: 'Tühista',
     searching: 'otsib', queued: 'ootab', success: 'lõpetatud', failure: 'viga', cancelled: 'tühistatud', anyTime: 'kogu päev',
     taispilet: 'Täispilet', pusielanik: 'Püsielanik', opilane: 'Õpilane', uliopilane: 'Üliõpilane (kuni 26)', eakas: 'Üle 65-aastane',
@@ -367,6 +381,8 @@ const T = {
     tokenTitle: 'Vaheta GitHubi tokenit', token: 'Uus token', setToken: 'Salvesta token',
     tokenHelp: 'Fine-grained token ainult selle repo jaoks, õigus "Actions: Read and write". Leht hoiab seda segatud kujul, nii et iga pereliige saab jälgimisi alustada.',
     noToken: 'Selles telefonis pole tokenit. Sisesta see allpool.',
+    tokenEnds: (d, n) => n < 1 ? 'GitHubi token aegub täna.' : `GitHubi token aegub ${d} (${n} p pärast).`, tokenEnded: 'GitHubi token on aegunud.',
+    tokenFix: 'Pärast seda ei saa keegi peres jälgimisi alustada. Loo GitHubis uus token ja salvesta see allpool.', tokenUntil: (d) => `Token kehtib kuni ${d}.`,
     profileTitle: 'Sinu andmed', profileHelp: 'Hoitakse ainult selles telefonis. Jälgimise alustamisel krüpteeritakse need nii, et ainult bot saab neid lugeda.',
     pName: 'Nimi jälgimiste nimekirjas (avalik)', pEmail: 'E-post, pilet saadetakse siia', pReg: 'Numbrimärk', pPhone: 'Telefon',
     pIsik: 'Isikukood, ainult püsielaniku piletiks', pBank: 'Pank ja varupank', noBank: 'Varupank puudub',
@@ -384,7 +400,9 @@ const T = {
     watchedHint: 'Departures with a yellow dot are already being watched.', dayDone: 'All departures for this day have left.', seeNext: 'See the next day',
     full: 'full', none: 'No departures on this day.', loadErr: 'praamid.ee is not answering, retrying.', updated: 'updated',
     watchAll: 'Watch all', watchOne: (a) => `Watch ${a}`, watchSome: (l) => l.length <= 2 ? `Watch ${l.join(', ')}` : `Watch ${l.length} departures`, starting: 'Starting…',
-    started: 'Watching. You will get an alert when a spot is booked.',
+    started: 'Watching. You will get an alert when a spot is booked.', booking: (a) => `Booking ${a}. The pay link arrives as an alert in about a minute.`,
+    bookOne: (a) => `Book ${a}`, freeTitle: 'There are free spots already', freeText: (a, n) => `The ${a} ferry has ${n} free car spots right now, so the bot will book it straight away.`,
+    onlyFull: (n) => n === 1 ? 'Watch only the full departure' : 'Watch only the full departures', pickOther: 'Let me pick a time',
     watching: 'Watching', refresh: 'Refresh', pastRuns: 'Earlier watches', cancel: 'Cancel',
     searching: 'searching', queued: 'waiting', success: 'finished', failure: 'failed', cancelled: 'cancelled', anyTime: 'all day',
     taispilet: 'Full price', pusielanik: 'Resident', opilane: 'Pupil', uliopilane: 'Student (up to 26)', eakas: 'Over 65',
@@ -401,6 +419,8 @@ const T = {
     tokenTitle: 'Replace the GitHub token', token: 'New token', setToken: 'Save token',
     tokenHelp: 'A fine-grained token for this repo only with "Actions: Read and write". The page keeps it in scrambled form so everyone in the family can start watches.',
     noToken: 'This phone has no token. Enter it below.',
+    tokenEnds: (d, n) => n < 1 ? 'The GitHub token expires today.' : `The GitHub token expires on ${d} (in ${n} d).`, tokenEnded: 'The GitHub token has expired.',
+    tokenFix: 'After that nobody in the family can start watches. Create a new token on GitHub and save it below.', tokenUntil: (d) => `The token is valid until ${d}.`,
     profileTitle: 'Your details', profileHelp: 'Stored only on this phone. When you start a watch they are encrypted so only the bot can read them.',
     pName: 'Name in the watch list (public)', pEmail: 'Email, the ticket is sent here', pReg: 'Car plate', pPhone: 'Phone',
     pIsik: 'Isikukood, only for the resident ticket', pBank: 'Bank and backup bank', noBank: 'No backup bank',
@@ -570,11 +590,14 @@ function renderEvents() {
 
 // Picked departures that are still on today's list (gone ones drop out).
 const pickedNow = () => S.picked.filter((x) => events.some((e) => hhmm(e) === x && new Date(e.dtstart).getTime() > Date.now()));
+// What the bot would go for: the picks, or everything still leaving (it skips the last 5 minutes too).
+const targets = () => { const l = pickedNow(); return events.filter((e) => new Date(e.dtstart).getTime() > Date.now() + 5 * 60000 && (!l.length || l.includes(hhmm(e)))); };
+const isFree = (e) => Boolean(e.capacities && e.capacities.sv > 0);
 function renderAction() {
   const btn = $('start');
   if (btn.dataset.busy) return;
   const l = pickedNow();
-  btn.textContent = !l.length ? t('watchAll') : l.length === 1 ? t('watchOne', l[0]) : t('watchSome', l);
+  btn.textContent = !l.length ? t('watchAll') : l.length > 1 ? t('watchSome', l) : t(targets().some(isFree) ? 'bookOne' : 'watchOne', l[0]);
 }
 
 async function loadEvents() {
@@ -633,12 +656,30 @@ async function unlockToken(pw, v) {
   return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(v.iv) }, key, unb64(v.data)));
 }
 // Open the app by itself when the token is shared with the family.
+let badToken = ''; // refused by GitHub (expired or replaced)
 async function autoUnlock() {
   if (S.token) return;
   const v = await vault();
   if (!v) return;
-  try { S.token = await unlockToken(FAMILY, v); } catch (_) { return; }
+  let token;
+  try { token = await unlockToken(FAMILY, v); } catch (_) { return; }
+  if (token === badToken) return;
+  S.token = token;
   save(); renderSetup(); loadRuns();
+}
+// vault.json's `exp` (added by the family-access workflow; browsers can't read it from GitHub).
+let tokenExp = null; // Date
+const tokenDays = () => (tokenExp ? Math.floor((tokenExp - Date.now()) / 86400000) : Infinity);
+const tokenWarns = () => tokenDays() < 14;
+async function checkExpiry() {
+  const v = await vault();
+  const d = v && v.exp ? new Date(v.exp) : null;
+  tokenExp = d && !isNaN(d) ? d : null;
+  $('openMenu').classList.toggle('warn', tokenWarns());
+}
+function tokenText() {
+  const d = tokenExp.toLocaleDateString(locale(), { day: 'numeric', month: 'numeric', year: 'numeric' });
+  return tokenExp < Date.now() ? t('tokenEnded') : tokenWarns() ? t('tokenEnds', d, tokenDays()) : t('tokenUntil', d);
 }
 let familyShared = null;
 async function isShared() {
@@ -652,7 +693,7 @@ async function isShared() {
 async function shareToken(token) {
   const locked = await lockToken(token, FAMILY);
   await gh('/actions/workflows/set-password.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { vault: JSON.stringify(locked) } }) }, token);
-  S.token = token; save(); VAULT = locked; familyShared = true;
+  S.token = token; save(); VAULT = locked; familyShared = true; checkExpiry();
 }
 
 // ── profile + alerts ────────────────────────────────────────────────────────
@@ -736,7 +777,11 @@ async function gh(path, opts = {}, token = S.token) {
   if (token) headers.Authorization = `Bearer ${token}`;
   if (opts.body) headers['Content-Type'] = 'application/json';
   const r = await fetch(`https://api.github.com/repos/${REPO}${path}`, { ...opts, headers });
-  if (r.status === 401 && token && token === S.token) { S.token = ''; save(); renderSetup(); }
+  if (r.status === 401 && token && token === S.token) {
+    // Expired or replaced: a newer one may already be shared.
+    badToken = token; S.token = ''; VAULT = undefined; familyShared = null; save(); renderSetup();
+    autoUnlock().then(checkExpiry);
+  }
   if (!r.ok) {
     let detail = '';
     try { detail = (await r.json()).message; } catch (_) {}
@@ -822,25 +867,43 @@ $('swap').onclick = () => { $('swap').classList.toggle('turn'); setDirection(SWA
 document.querySelectorAll('[data-lang]').forEach((b) => b.onclick = () => { S.lang = b.dataset.lang; save(); renderStatic(); renderMenu(); loadRuns(); });
 function renderMenu() {
   $('profileState').textContent = profileReady() ? [S.profile.name || S.profile.email, alertsReady() ? t('alertsOn') : t('alertsOff')].filter(Boolean).join(', ') : t('detailsMissing');
-  $('accessShort').textContent = S.token ? t('accessOpen') : t('accessClosed');
+  $('accessShort').textContent = tokenWarns() ? tokenText() : S.token ? t('accessOpen') : t('accessClosed');
+  $('accessShort').className = tokenWarns() ? 'warn' : '';
 }
 $('openMenu').onclick = () => { renderMenu(); $('menu').showModal(); };
 $('passenger').onchange = (e) => { S.passenger = e.target.value; S.passengerChosen = S.passenger !== defaultTicket(); save(); msg($('msg'), ''); };
 $('refreshRuns').onclick = loadRuns;
 $('showHomeSteps').onclick = showHomeSteps;
 
-$('start').onclick = async () => {
-  const btn = $('start');
+$('start').onclick = () => {
   msg($('msg'), '');
   if (!S.token) { msg($('msg'), t('needToken'), 'err'); openSettings(); return; }
   if (!profileReady()) { msg($('msg'), t('needProfile'), 'err'); openProfile(); return; }
   if (!alertsReady()) { msg($('msg'), t('needAlerts'), 'err'); openProfile(); return; }
   if (S.passenger === 'pusielanik' && !hasIsik()) { msg($('msg'), t('needIsik'), 'err'); openProfile(); return; }
+  const all = targets(), free = all.filter(isFree), full = all.filter((e) => !isFree(e)).map(hhmm);
+  if (!free.length) { startWatch(pickedNow()); return; }
+  const first = hhmm(free[0]);
+  if (all.length === 1 && pickedNow().length) { startWatch([first], first); return; }
+  // Several departures and one has room: the bot would book it at once, so ask first.
+  $('freeText').textContent = t('freeText', first, free[0].capacities.sv);
+  $('freeBook').textContent = t('bookOne', first);
+  $('freeBook').onclick = () => { $('freeNow').close(); startWatch([first], first); };
+  $('freeFull').hidden = !full.length;
+  $('freeFull').textContent = t('onlyFull', full.length);
+  $('freeFull').onclick = () => { $('freeNow').close(); startWatch(full); };
+  $('freeNow').showModal();
+};
+
+// `bookNow`: the departure that has room already and will be booked within a minute.
+async function startWatch(times, bookNow) {
+  const btn = $('start');
   btn.disabled = true; btn.dataset.busy = '1'; btn.textContent = t('starting');
   try {
-    await dispatch({ direction: S.direction, date: S.date, from: '', to: '', times: pickedNow().join(','), passenger: S.passenger, mode: 'watch', round: '0' });
-    msg($('msg'), t('started'), 'ok');
-    setTimeout(() => { if ($('msg').textContent === t('started')) msg($('msg'), ''); }, 7000);
+    await dispatch({ direction: S.direction, date: S.date, from: '', to: '', times: times.join(','), passenger: S.passenger, mode: 'watch', round: '0' });
+    const note = bookNow ? t('booking', bookNow) : t('started');
+    msg($('msg'), note, 'ok');
+    setTimeout(() => { if ($('msg').textContent === note) msg($('msg'), ''); }, 9000);
     S.picked = []; save(); renderEvents();
     $('scroller').scrollTo({ top: 0, behavior: 'smooth' });
     setTimeout(loadRuns, 3000); setTimeout(loadRuns, 9000);
@@ -849,7 +912,7 @@ $('start').onclick = async () => {
   } finally {
     btn.disabled = false; delete btn.dataset.busy; renderAction();
   }
-};
+}
 
 function openProfile() { fillProfileForm(); msg($('profileMsg'), ''); $('profile').showModal(); }
 $('openProfile').onclick = () => { $('menu').close(); openProfile(); };
@@ -873,6 +936,10 @@ async function renderAccess() {
   if (!S.token) lines.push(v && !shared ? t('accessPw') : t('accessNone'));
   $('accessState').textContent = lines.join(' ');
   $('accessState').className = S.token ? 'note ok' : 'note';
+  $('tokenState').hidden = !tokenExp;
+  if (tokenExp) $('tokenState').textContent = tokenText() + (tokenWarns() ? ' ' + t('tokenFix') : '');
+  $('tokenState').className = tokenWarns() ? 'note warn' : 'note';
+  if (tokenWarns()) $('tokenBox').open = true;
   $('unlockForm').hidden = Boolean(S.token) || !v || shared;
   $('shareAccess').hidden = !S.token || shared;
 }
@@ -938,6 +1005,7 @@ if (pickReason) msg($('msg'), t('pickReason'), 'err');
 loadEvents();
 loadRuns();
 autoUnlock();
+checkExpiry();
 syncPush();
 setInterval(() => { if (!document.hidden) loadEvents(); }, 30000);
 setInterval(() => { if (!document.hidden) loadRuns(); }, 45000);

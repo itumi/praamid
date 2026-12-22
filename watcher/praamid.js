@@ -168,6 +168,21 @@ async function getBooking(uid, email) {
   return res.json;
 }
 
+/**
+ * 'paid' | 'unpaid' | 'gone'. praamid's own success page counts a booking as paid once a
+ * ticket is ACTIVE; until then it is DRAFT. Errors name only the HTTP status: they get logged.
+ */
+const PAID = ['ACTIVE', 'CHECKED_IN', 'USED', 'BEING_EDITED', 'RETURNED', 'SENT_FOR_REFUND'];
+const DEAD = ['EXPIRED', 'CANCELLED', 'INTERRUPTED'];
+async function getBookingState(uid, email) {
+  const res = await http('GET', `/online/bookings/${uid}`, { headers: { 'X-Customer-Contact': email } });
+  if (res.status === 404 || res.status === 410) return 'gone';
+  if (res.status !== 200 || !res.json) throw new Error(`booking status: HTTP ${res.status}`);
+  const codes = (res.json.tickets || []).map((x) => (x.status && x.status.code) || x.status);
+  if (codes.some((c) => PAID.includes(c))) return 'paid';
+  return codes.every((c) => DEAD.includes(c)) ? 'gone' : 'unpaid';
+}
+
 /** When the unpaid hold runs out (Date), or null if unknown. */
 async function getExpiry(uid, email) {
   const res = await http('GET', `/online/bookings/${uid}/expiration`, { headers: { 'X-Customer-Contact': email } });
@@ -220,4 +235,4 @@ async function createBankLink({ uid, email, bank = 'swedbank', country = 'ee', r
   return { url, amount: g.json.currencySum ?? g.json.sum ?? null, paymentNr: g.json.paymentNr };
 }
 
-module.exports = { BASE, DIRECTIONS, PAX, getPrices, fetchEvents, hhmm, inWindow, book, getBooking, getExpiry, getBanks, createBankLink, createBankLinks };
+module.exports = { BASE, DIRECTIONS, PAX, getPrices, fetchEvents, hhmm, inWindow, book, getBooking, getBookingState, getExpiry, getBanks, createBankLink, createBankLinks };
